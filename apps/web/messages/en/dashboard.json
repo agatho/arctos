@@ -1,0 +1,132 @@
+{
+  "title": "Dashboards",
+  "welcomeUser": "Welcome, {name}",
+  "welcome": "Here is your GRC overview for today.",
+  "widgets": {
+    "openRisks": "Open Risks",
+    "activeControls": "Active Controls",
+    "pendingFindings": "Pending Findings",
+    "complianceScore": "Compliance Score",
+    "recentChanges": "Recent Changes",
+    "notifications": "Notifications",
+    "myTasks": "My Tasks",
+    "upcomingAudits": "Upcoming Audits",
+    "complianceScoreEmpty": "No risks recorded yet",
+    "complianceScoreFormula": "Share of risks with status closed or accepted among all recorded risks"
+  },
+  "risk": {
+    "appetite": {
+      "exceeded": "exceeding appetite"
+    },
+    "detail": {
+      "statuses": {
+        "closed": "closed",
+        "accepted": "accepted"
+      }
+    }
+  },
+  "subtitle": "Create and manage your custom GRC dashboards",
+  "createDashboard": "New Dashboard",
+  "dashboardName": "Name",
+  "dashboardNamePlaceholder": "e.g. CISO Overview",
+  "description": "Description",
+  "descriptionPlaceholder": "Optional dashboard description",
+  "visibility": "Visibility",
+  "personal": "Personal",
+  "team": "Team",
+  "organization": "Organization",
+  "orgDefaults": "Org Defaults",
+  "orgDefault": "Org Default",
+  "all": "All",
+  "myTasks": {
+    "viewAll": "View all tasks",
+    "empty": "No tasks assigned to you",
+    "error": "Failed to load tasks"
+  },
+  "notifications": {
+    "empty": "No new notifications",
+    "error": "Failed to load notifications",
+    "markRead": "Mark as read"
+  },
+  "recentChanges": {
+    "empty": "No recent changes",
+    "error": "Failed to load changes"
+  },
+  "upcomingAudits": {
+    "empty": "No upcoming audits"
+  },
+  "timeAgo": {
+    "justNow": "just now",
+    "minutesAgo": "{count}m ago",
+    "hoursAgo": "{count}h ago",
+    "yesterday": "yesterday",
+    "daysAgo": "{count}d ago"
+  },
+  "widgetsTitle": "Widgets",
+  "edit": "Edit",
+  "duplicate": "Duplicate",
+  "delete": "Delete",
+  "cancel": "Cancel",
+  "create": "Create",
+  "save": "Save",
+  "discard": "Discard",
+  "apply": "Apply",
+  "remove": "Remove",
+  "exportPdf": "PDF Export",
+  "confirmDelete": "Really delete this dashboard?",
+  "noDashboards": "No dashboards yet",
+  "createFirst": "Create first dashboard",
+  "dashboardNotFound": "Dashboard not found",
+  "backToList": "Back to overview",
+  "noWidgets": "No widgets added yet",
+  "addWidgets": "Add widgets",
+  "lastUpdated": "Last updated",
+  "widgetCatalog": "Widget Catalog",
+  "searchWidgets": "Search widgets...",
+  "configureWidget": "Configure Widget",
+  "widgetType": "Widget Type",
+  "customTitle": "Custom Title",
+  "dataSource": "Data Source",
+  "dataSourceHint": "Internal API endpoint (/api/v1/...)",
+  "color": "Color",
+  "timeRange": "Time Range",
+  "timeRangeWeek": "Week",
+  "timeRangeMonth": "Month",
+  "timeRangeQuarter": "Quarter",
+  "timeRangeYear": "Year",
+  "maxEntries": "Max Entries",
+  "showTrend": "Show Trend",
+  "showLegend": "Show Legend",
+  "preview": "Preview",
+  "pdfFormat": "Format",
+  "pdfLandscape": "A4 Landscape",
+  "pdfPortrait": "A4 Portrait",
+  "pdfGenerate": "Generate PDF",
+  "fromTemplate": "From Template",
+  "templateCiso": "CISO Overview",
+  "templateRiskManager": "Risk Manager",
+  "templateAuditor": "Auditor",
+  "error": {
+    "notFound": "Not found",
+    "forbidden": "Access denied"
+  },
+  "success": {
+    "created": "Dashboard created",
+    "updated": "Dashboard updated",
+    "deleted": "Dashboard deleted"
+  },
+  "widgetsLabel": "widgets",
+  "widget": {
+    "retry": "Retry",
+    "configure": "Configure",
+    "remove": "Remove",
+    "moduleUnavailable": "Module not available",
+    "dataUnavailable": "Data not available",
+    "today": "Today",
+    "overdueDays": "{days}d overdue",
+    "inDays": "{days}d",
+    "yes": "Yes",
+    "no": "No",
+    "noUpcomingDeadlines": "No upcoming deadlines"
+  }
+}

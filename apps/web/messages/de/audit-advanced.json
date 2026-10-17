@@ -1,0 +1,152 @@
+{
+  "title": "Audit Erweitert",
+  "workingPapers": {
+    "title": "Arbeitspapiere",
+    "folder": "Ordner",
+    "folders": "Ordner",
+    "reference": "Referenz",
+    "createWp": "Arbeitspapier erstellen",
+    "objective": "Zielsetzung",
+    "scope": "Umfang",
+    "procedure": "Durchgeführte Prüfungshandlungen",
+    "results": "Ergebnisse",
+    "conclusion": "Fazit",
+    "status": {
+      "draft": "Entwurf",
+      "in_review": "In Prüfung",
+      "needs_revision": "Überarbeitung erforderlich",
+      "reviewed": "Geprüft",
+      "approved": "Genehmigt"
+    },
+    "submit": "Zur Prüfung einreichen",
+    "review": "Prüfen",
+    "approve": "Genehmigen",
+    "reviewNotes": "Prüfungsanmerkungen",
+    "addNote": "Anmerkung hinzufügen",
+    "severity": {
+      "informational": "Informativ",
+      "requires_action": "Aktion erforderlich",
+      "blocking": "Blockierend"
+    },
+    "noteStatus": {
+      "open": "Offen",
+      "addressed": "Bearbeitet",
+      "closed": "Geschlossen"
+    },
+    "blockingNotesWarning": "Genehmigung nicht möglich: Offene blockierende Anmerkungen vorhanden",
+    "threeRoleError": "Ersteller, Prüfer und Genehmiger müssen drei verschiedene Personen sein",
+    "evidenceDocuments": "Nachweisdokumente",
+    "crossReferences": "Querverweise",
+    "export": "Arbeitspapier-Paket exportieren"
+  },
+  "resourcePlanning": {
+    "title": "Ressourcenplanung",
+    "auditorProfile": "Prüferprofil",
+    "profiles": "Prüferprofile",
+    "seniority": {
+      "staff": "Mitarbeiter",
+      "senior": "Senior",
+      "manager": "Manager",
+      "director": "Direktor",
+      "cae": "Leiter Interne Revision"
+    },
+    "certifications": "Zertifizierungen",
+    "skills": "Fähigkeiten",
+    "availableHours": "Verfügbare Stunden/Jahr",
+    "hourlyRate": "Stundensatz",
+    "allocation": "Ressourcenzuordnung",
+    "role": {
+      "lead": "Prüfungsleiter",
+      "team_member": "Teammitglied",
+      "specialist": "Spezialist",
+      "observer": "Beobachter"
+    },
+    "plannedHours": "Geplante Stunden",
+    "actualHours": "Tatsächliche Stunden",
+    "gantt": "Gantt-Ansicht",
+    "capacity": "Kapazitäts-Dashboard",
+    "utilization": "Auslastung",
+    "overAllocated": "Überbucht",
+    "underAllocated": "Unterbucht",
+    "skillGap": "Kompetenzlückenanalyse",
+    "timeEntry": "Zeiteintrag",
+    "timesheet": "Zeiterfassung",
+    "budgetVariance": "Budgetabweichung"
+  },
+  "continuousAudit": {
+    "title": "Kontinuierliche Prüfung",
+    "rules": "Prüfungsregeln",
+    "createRule": "Regel erstellen",
+    "ruleType": {
+      "builtin": "Vordefiniert",
+      "custom_sql": "Benutzerdefiniertes SQL",
+      "api_check": "API-Prüfung"
+    },
+    "schedule": {
+      "daily": "Täglich",
+      "weekly": "Wöchentlich",
+      "monthly": "Monatlich"
+    },
+    "execute": "Jetzt ausführen",
+    "results": "Ergebnisse",
+    "resultStatus": {
+      "pass": "Bestanden",
+      "exceptions_found": "Ausnahmen gefunden",
+      "error": "Fehler"
+    },
+    "exceptions": "Ausnahmen",
+    "exceptionStatus": {
+      "new": "Neu",
+      "acknowledged": "Bestätigt",
+      "escalated": "Eskaliert",
+      "false_positive": "Falsch-Positiv"
+    },
+    "acknowledge": "Bestätigen",
+    "escalate": "Zu Feststellung eskalieren",
+    "falsePositive": "Als Falsch-Positiv markieren",
+    "readOnlyWarning": "Benutzerdefiniertes SQL muss schreibgeschützt sein (nur SELECT)",
+    "dashboard": "Dashboard Kontinuierliche Prüfung",
+    "report": "Monatsbericht"
+  },
+  "qaReview": {
+    "title": "Qualitätssicherungsprüfung",
+    "assignReviewer": "QS-Prüfer zuweisen",
+    "checklist": "QS-Checkliste",
+    "sections": {
+      "planning": "Planung",
+      "fieldwork": "Feldarbeit",
+      "reporting": "Berichterstattung",
+      "communication": "Kommunikation",
+      "documentation": "Dokumentation"
+    },
+    "compliance": {
+      "compliant": "Konform",
+      "partially_compliant": "Teilweise konform",
+      "non_compliant": "Nicht konform",
+      "not_applicable": "Nicht anwendbar"
+    },
+    "score": "QS-Bewertung",
+    "rating": {
+      "green": "Grün (Zufriedenstellend)",
+      "yellow": "Gelb (Verbesserungsbedarf)",
+      "red": "Rot (Unzureichend)"
+    },
+    "independenceError": "QS-Prüfer muss unabhängig vom Prüfungsteam sein",
+    "dashboard": "QS-Dashboard"
+  },
+  "externalPortal": {
+    "title": "Externes Prüferportal",
+    "invite": "Externen Prüfer einladen",
+    "shares": "Geteilte Inhalte",
+    "shareEntity": "Entität teilen",
+    "accessLevel": {
+      "read_only": "Nur Lesen",
+      "read_comment": "Lesen + Kommentieren"
+    },
+    "expiry": "Ablaufdatum",
+    "revoke": "Zugriff widerrufen",
+    "workspace": "Externer Arbeitsbereich",
+    "isa610": "ISA 610 Bewertung",
+    "activityLog": "Aktivitätsprotokoll"
+  }
+}

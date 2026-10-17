@@ -1,0 +1,22 @@
+{
+  "title": "Mobile Anwendung",
+  "subtitle": "Mobile Geräte, Push-Benachrichtigungen und Offline-Synchronisierung verwalten",
+  "stats": {
+    "devices": "Aktive Geräte",
+    "notifications": "Ungelesene Benachrichtigungen",
+    "biometric": "Biometrie aktiviert",
+    "scanning": "QR/Barcode-Scan",
+    "available": "Verfügbar"
+  },
+  "devices": {
+    "title": "Registrierte Geräte",
+    "subtitle": "Mit Ihrem Konto verbundene Mobilgeräte verwalten",
+    "empty": "Noch keine Geräte registriert",
+    "active": "Aktiv",
+    "inactive": "Inaktiv"
+  },
+  "notifications": {
+    "title": "Letzte Push-Benachrichtigungen",
+    "empty": "Noch keine Push-Benachrichtigungen"
+  }
+}

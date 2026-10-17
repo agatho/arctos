@@ -1,0 +1,42 @@
+# [OP-327] Cache ceiling for the per-runner BuildKit builder that OP-306 keeps.
+#
+# OP-306 capped the cache in a step at the END of the Build job. That cap could
+# not hold, for two reasons, both measured on 2026-10-14:
+#
+#   1. A job that is killed never reaches its own `if: always()` step. On this
+#      machine the VM dies under CI often enough that the end-of-job cap is the
+#      exception rather than the rule -- see the empty-conclusion signature
+#      described in OP-307.
+#   2. The cap was 20 GB per lane and there are five lanes: 100 GB of budget.
+#      Its justification said "849 GB free on this machine", which was the
+#      GUEST's free space. The volume that actually runs out is the host's, and
+#      it had 18 MB left when WSL stopped starting at all.
+#
+# Five hours after the disk had been cleared by hand, ONE Build job had put
+# 15.73 GB into `buildx_buildkit_arctos-arctos-ws-debian-5-0_state` and 8.51 GB
+# into `...-debian0_state`. `docker system df` reported "Build Cache 0B" the
+# whole time, because it only sees the default driver's cache and never a
+# docker-container builder's state volume. That blind spot is why the growth
+# went unnoticed for as long as it did.
+#
+# This file moves the ceiling out of a step and into the daemon. BuildKit
+# enforces it while the build is running, so it holds even when the job that
+# started the build never finishes.
+#
+# The key names are `reservedSpace` and `maxUsedSpace`, NOT the `gc`-prefixed
+# spellings that the Go field names suggest. Verified against the buildkit
+# v0.33.1 in `moby/buildkit:buildx-stable-1`: a builder configured with
+# `gcmaxusedspace = "8GB"` came up reporting the DEFAULT ceiling of 93.13 GiB
+# (10 % of the apparent disk) and the setting was silently discarded; the same
+# builder configured with `maxUsedSpace` reports 8 GiB. An unknown key here
+# does not fail the build -- it is dropped without a word, so the workflow
+# verifies the effective ceiling instead of trusting this file.
+#
+# `minFreeSpace` is deliberately absent. Inside the guest the ext4 volume
+# reports some 750 GB free while the host file backing it has almost nothing,
+# so a free-space trigger would measure the wrong disk -- exactly the mistake
+# that produced OP-306's 20 GB per lane.
+[worker.oci]
+  gc = true
+  reservedSpace = "2GB"
+  maxUsedSpace = "8GB"

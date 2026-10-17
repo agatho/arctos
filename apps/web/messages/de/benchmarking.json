@@ -1,0 +1,51 @@
+{
+  "maturityOverview": "Reifegrad-Modell Übersicht",
+  "maturityDescription": "CMMI-basiertes 5-Stufen-Reifegradmodell über alle GRC-Module",
+  "viewScorecard": "Scorecard anzeigen",
+  "newAssessment": "Neue Bewertung",
+  "target": "Ziel",
+  "lastCalculated": "Zuletzt berechnet",
+  "overview": {
+    "title": "Reifegrad-Übersicht",
+    "description": "Reifegrade über alle Module anzeigen",
+    "currentLevel": "Aktueller Reifegrad",
+    "targetLevel": "Ziel-Reifegrad"
+  },
+  "assessments": {
+    "title": "Reifegrad-Bewertungen",
+    "description": "Reifegradevaluierungen pro Modul durchführen und prüfen",
+    "create": "Neue Bewertung",
+    "module": "Modul",
+    "status": "Status",
+    "score": "Bewertung",
+    "assessor": "Bewerter"
+  },
+  "roadmap": {
+    "title": "Reifegrad-Roadmap",
+    "description": "Verbesserungsmaßnahmen zur Erreichung des Ziel-Reifegrads planen",
+    "addItem": "Roadmap-Element hinzufügen",
+    "fromLevel": "Von Stufe",
+    "toLevel": "Zu Stufe"
+  },
+  "benchmarks": {
+    "title": "Branchen-Benchmarks",
+    "description": "Vergleichen Sie Ihren Reifegrad mit anonymisierten Branchenbenchmarks",
+    "submitData": "Benchmark-Daten einreichen",
+    "consentRequired": "Zustimmung erforderlich für anonymisierte Datenübermittlung",
+    "industry": "Branche",
+    "orgSize": "Organisationsgröße"
+  },
+  "scorecard": {
+    "title": "Reifegrad-Scorecard",
+    "description": "Vorstandstaugliche Reifegrad-Scorecard mit optionalem Benchmark-Vergleich",
+    "compareBenchmark": "Mit Benchmark vergleichen",
+    "includeHistory": "Verlauf einbeziehen"
+  },
+  "levels": {
+    "initial": "Initial",
+    "managed": "Gesteuert",
+    "defined": "Definiert",
+    "quantitatively_managed": "Quantitativ gesteuert",
+    "optimizing": "Optimierend"
+  }
+}

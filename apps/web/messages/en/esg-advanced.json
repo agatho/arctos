@@ -1,0 +1,148 @@
+{
+  "title": "ESG Advanced",
+  "materiality": {
+    "title": "Double materiality assessment",
+    "subtitle": "CSRD-compliant materiality assessments by reporting year",
+    "newAssessment": "Start new assessment",
+    "dialogTitle": "New materiality assessment",
+    "reportingYear": "Reporting year",
+    "cancel": "Cancel",
+    "create": "Create",
+    "createFailed": "The assessment could not be created.",
+    "kpiTotal": "Assessments total",
+    "kpiCompleted": "Completed",
+    "kpiInProgress": "In progress",
+    "empty": "No materiality assessments yet.",
+    "emptyHint": "Click “Start new assessment” to begin.",
+    "cardYear": "Reporting year {year}",
+    "createdAt": "Created",
+    "finalizedAt": "Completed",
+    "status": {
+      "draft": "Draft",
+      "in_progress": "In progress",
+      "completed": "Completed"
+    },
+    "assessment": "Assessment",
+    "iro": "IRO Identification",
+    "iroTypes": {
+      "impact": "Impact",
+      "risk": "Risk",
+      "opportunity": "Opportunity"
+    },
+    "esrsTopics": {
+      "E1": "Climate Change",
+      "E2": "Pollution",
+      "E3": "Water & Marine Resources",
+      "E4": "Biodiversity",
+      "E5": "Resource Use & Circular Economy",
+      "S1": "Own Workforce",
+      "S2": "Workers in Value Chain",
+      "S3": "Affected Communities",
+      "S4": "Consumers & End-Users",
+      "G1": "Business Conduct",
+      "G2": "Corporate Governance"
+    },
+    "financialMateriality": "Financial Materiality",
+    "impactMateriality": "Impact Materiality",
+    "matrix": "Materiality Matrix",
+    "stakeholder": "Stakeholder Engagement",
+    "finalize": "Finalize Assessment",
+    "finalizeWarning": "Once finalized, the assessment cannot be edited",
+    "isMaterial": "Material",
+    "activatedDisclosures": "Activated ESRS Disclosures"
+  },
+  "carbon": {
+    "title": "Carbon Footprint Calculator",
+    "sources": "Emission Sources",
+    "activityData": "Activity Data",
+    "factors": "Emission Factors",
+    "customFactor": "Add Custom Factor",
+    "scope": {
+      "1": "Scope 1 (Direct)",
+      "2": "Scope 2 (Indirect Energy)",
+      "3": "Scope 3 (Value Chain)"
+    },
+    "dataQuality": {
+      "measured": "Measured",
+      "calculated": "Calculated",
+      "estimated": "Estimated"
+    },
+    "dualReporting": "Scope 2 Dual Reporting",
+    "locationBased": "Location-Based",
+    "marketBased": "Market-Based",
+    "dashboard": "Carbon Dashboard",
+    "intensity": "Intensity Metrics",
+    "sbtiPathway": "SBTi Pathway"
+  },
+  "esrs": {
+    "title": "ESRS Disclosure Templates",
+    "template": "Template",
+    "dataPoints": "Data Points",
+    "autoPopulated": "Auto-Populated",
+    "manualInput": "Manual Input",
+    "narrative": "Narrative Section",
+    "export": "Export Disclosure Package"
+  },
+  "collection": {
+    "title": "Data Collection",
+    "campaign": "Collection Campaign",
+    "assignment": "Assignment",
+    "submit": "Submit Data",
+    "review": "Review Submission",
+    "progress": "Collection Progress",
+    "validation": {
+      "error": "Error (blocks submission)",
+      "warning": "Warning (review recommended)"
+    },
+    "myAssignments": "My Assignments"
+  },
+  "supplyChain": {
+    "title": "Supply Chain ESG",
+    "assessment": "Supplier ESG Assessment",
+    "questionnaire": "ESG Questionnaire",
+    "riskClassification": {
+      "low": "Low Risk",
+      "medium": "Medium Risk",
+      "high": "High Risk",
+      "critical": "Critical Risk"
+    },
+    "correctiveAction": "Corrective Action",
+    "lksg": "LkSG Due Diligence",
+    "dashboard": "Supply Chain ESG Dashboard",
+    "riskMap": "Geographic Risk Map"
+  },
+  "climateScenarios": {
+    "title": "TCFD climate scenarios",
+    "subtitle": "Physical and transition risks per TCFD recommendations and ESRS E1",
+    "refresh": "Refresh",
+    "kpiTotal": "Scenarios total",
+    "kpiPhysical": "Physical risks",
+    "kpiTransition": "Transition risks",
+    "kpiHighRisk": "High risk (≥ 16)",
+    "pathwayCount": "{count, plural, one {# scenario} other {# scenarios}}",
+    "filterAll": "All",
+    "filterPhysical": "Physical",
+    "filterTransition": "Transition",
+    "empty": "No climate scenarios found. Run migration 0092.",
+    "colScenario": "Scenario",
+    "colType": "Type",
+    "colCategory": "Category",
+    "colPathway": "Pathway",
+    "colHorizon": "Time horizon",
+    "colRisk": "Risk (L×I)",
+    "colFinancial": "Financial impact",
+    "colStatus": "Status",
+    "horizon": {
+      "short": "Short term (< 2030)",
+      "medium": "Medium term (2030–2040)",
+      "long": "Long term (2040–2050+)"
+    },
+    "status": {
+      "draft": "Draft",
+      "identified": "Identified",
+      "assessed": "Assessed",
+      "mitigated": "Mitigated",
+      "closed": "Closed"
+    }
+  }
+}

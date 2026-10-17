@@ -1,0 +1,656 @@
+# ============================================================================
+# ARCTOS GRC Platform — Production Stack
+# Usage: docker compose -f docker-compose.production.yml up -d
+# ============================================================================
+
+# ── Log-Rotation (#S13-16) ──────────────────────────────────────────────────
+# [ARCTOS-FULL-2026-08-31 / WP10]
+# Keine der beiden Compose-Dateien enthielt einen `logging:`-Block. Docker
+# verwendet dann den json-file-Treiber OHNE max-size/max-file: die Logdateien
+# wachsen unbegrenzt, bis die Partition voll ist. Betroffen waren alle
+# Dienste, allen voran `web` (Next.js-Request-Logs) und `worker`.
+#
+# Verschaerfend: Backups und Logs liegen auf derselben Partition, und die
+# Out-of-Disk-Prozedur in runbook.md empfahl
+# `docker system prune -af --volumes` — was bei gestoppten Containern
+# (im Incident wahrscheinlich) `uploads`, `branding` und `garagedata` mit
+# loescht, also genau die Daten, fuer die es damals kein Backup gab
+# (#S13-06). Diese Prozedur ist in docs/runbook.md ersetzt.
+#
+# 50 MB x 5 Dateien = hoechstens 250 MB je Container. Das ist die technische
+# LOG-RETENTION: rund 3-7 Tage bei ueblichem Verkehr. Wer laenger aufbewahren
+# will, verschifft die Logs (ADR-017) — dann gilt dort die dokumentierte
+# Frist. Logzeilen enthalten `userId`, `orgId` und `X-Request-ID` und sind
+# damit personenbeziehbar; die Frist gehoert ins Verarbeitungsverzeichnis.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "50m"
+    max-file: "5"
+    # Erleichtert die spaetere Zuordnung beim Log-Shipping (ADR-017).
+    labels: "com.docker.compose.service"
+
+services:
+  # ── PostgreSQL + TimescaleDB ──────────────────────────────────
+  postgres:
+    # #DEP-CONFIG: pinned to a specific TimescaleDB minor for
+    # immutability. `latest-pg16` is a moving tag and TimescaleDB
+    # extension semantics don't always survive bumps.
+    #
+    # 2026-05-26: bumped 2.17.2 → 2.26.3. The DB was previously run
+    # under `:latest-pg16` and the timescaledb extension was upgraded
+    # to 2.26.3 in pg_extension. After the pin to 2.17.2 in #265,
+    # every postgres connection hit `could not access file
+    # "$libdir/timescaledb-2.26.3"` — the catalog referenced the
+    # newer .so but the older container only shipped 2.17.x. Worker
+    # crash-looped; web survived only because it caches at boot.
+    # 2.26.3-pg16 matches the DB's expected extension version.
+    # Operators who want bit-identical can replace with a digest:
+    #   image: timescale/timescaledb@sha256:...
+    image: timescale/timescaledb:2.26.3-pg16
+    logging: *default-logging # #S13-16
+    restart: unless-stopped
+    # #SEC-F07: block privilege escalation via setuid binaries. Postgres
+    # itself is otherwise unchanged (it still needs a writable data dir on
+    # the pgdata volume, so no read_only here).
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      POSTGRES_USER: grc
+      # #DEP-CONFIG-HIGH-3: fail-fast on missing. The previous fallback
+      # `grc_prod_password` was identical to the dev default — trivial
+      # to ship a prod node with the dev password by accident.
+      # `${VAR:?msg}` aborts `docker compose up` if VAR is unset,
+      # matching the pattern AUTH_SECRET + WB_ENCRYPTION_KEY use below.
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      POSTGRES_DB: grc_platform
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U grc -d grc_platform"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - arctos
+
+  # ── Redis ─────────────────────────────────────────────────────
+  redis:
+    # #DEP-CONFIG: pinned minor (was `redis:7-alpine`, moving tag).
+    image: redis:7.4-alpine
+    logging: *default-logging # #S13-16
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - arctos
+
+  # ── Garage (S3-kompatibler Objektspeicher, self-hosted) ───────
+  # ERSATZ für MinIO (Community-Edition Feb 2026 archiviert → keine
+  # Security-Patches mehr; Trivy fand 4 CRITICAL + 42 HIGH). Garage ist
+  # leichtgewichtig (Rust), aktiv gepflegt, S3-kompatibel. Bootstrap
+  # (Layout/Bucket/Key) + Datenmigration: siehe deploy/MINIO-TO-GARAGE-MIGRATION.md.
+  #
+  # #S06-09 (ARCTOS-FULL-2026-08-31, Medium): der minio-Block lief laut
+  # Kommentar „zunächst PARALLEL" — die Umstellung war im Repo nie
+  # vollzogen, also blieb ein Dienst mit unauthentifiziertem Object-Write
+  # (CVE-2026-40344/-41145) und JWT-Algorithm-Confusion (CVE-2026-33322)
+  # Teil der AUSGELIEFERTEN Produktionskonfiguration, obwohl es im
+  # Community-Zweig dafür keinen Fix mehr gibt. minio und minio-init sind
+  # jetzt entfernt; Garage ist der einzige Objektspeicher. Das Volume
+  # `miniodata` bleibt bis zur bestätigten Datenmigration bestehen (es zu
+  # löschen wäre Datenverlust) und wird danach per
+  # `docker volume rm` entfernt — siehe deploy/MINIO-TO-GARAGE-MIGRATION.md.
+  garage:
+    image: dxflrs/garage:v2.3.0
+    restart: unless-stopped
+    mem_limit: 1g
+    environment:
+      # 32-Byte-Hex, von update-all.sh generiert (analog MINIO_ROOT_PASSWORD).
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:-}
+      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:-}
+    volumes:
+      - ./deploy/garage/garage.toml:/etc/garage.toml:ro
+      - garagemeta:/var/lib/garage/meta
+      - garagedata:/var/lib/garage/data
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 20s
+    networks:
+      - arctos
+    # Kein Port exposed — nur intern. S3-API :3900, Admin :3903, RPC :3901.
+
+  # One-shot: Garage-Layout + Bucket + org-getrennte Keys anlegen
+  # (idempotent), dann Exit. Ersetzt den frueheren minio-init.
+  garage-init:
+    image: dxflrs/garage:v2.3.0
+    depends_on:
+      garage:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "/bootstrap/garage-bootstrap.sh"]
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:-}
+      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:-}
+      S3_BUCKET: ${S3_BUCKET:-arctos-dms}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      GARAGE_ZONE: ${GARAGE_ZONE:-dc1}
+      GARAGE_CAPACITY: ${GARAGE_CAPACITY:-100G}
+    volumes:
+      - ./deploy/garage/garage.toml:/etc/garage.toml:ro
+      - ./deploy/garage/bootstrap:/bootstrap:ro
+    networks:
+      - arctos
+    restart: "no"
+
+  # ── ClamAV (Malware-Scan für DMS-Uploads) ─────────────────────
+  # Achtung: braucht ~1–1.5 GB RAM für die Signatur-DB. Auf kleinen
+  # Servern vorher `free -h` prüfen. Ohne CLAMAV_HOST in .env wird
+  # der Scan app-seitig einfach übersprungen — der Container kann
+  # dann entfernt/gestoppt werden.
+  clamav:
+    image: clamav/clamav:1.4
+    restart: unless-stopped
+    # RAM-Deckel (Signatur-DB braucht ~1,2-1,4 GB). 2026-07-24: Der Sidecar
+    # hat auf dem 16-GB-Server den Host-OOM mit ausgeloest — update-all.sh
+    # startet ihn deshalb nur noch, wenn CLAMAV_HOST in der .env aktiv ist.
+    mem_limit: 1600m
+    volumes:
+      - clamdb:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 180s
+    networks:
+      - arctos
+
+  # ── ARCTOS Web App ────────────────────────────────────────────
+  web:
+    image: ghcr.io/${GITHUB_REPOSITORY:-arctos}/grc-web:${IMAGE_TAG:-latest}
+    logging: *default-logging # #S13-16
+    build:
+      context: .
+      dockerfile: Dockerfile
+      # Build-time provenance metadata. deploy/update-all.sh exports
+      # these env vars before `docker compose build`. If a manual
+      # `docker compose up --build` is run without them set, the
+      # Dockerfile's `ARG ... =unknown` defaults kick in and
+      # /api/v1/meta/build serves "unknown" — visible in CI gates
+      # and the build endpoint, which is the prompt to either run
+      # via the wrapper or `export GIT_SHA=$(git rev-parse HEAD)` first.
+      args:
+        GIT_SHA: ${GIT_SHA:-unknown}
+        GIT_BRANCH: ${GIT_BRANCH:-unknown}
+        BUILD_TIME: ${BUILD_TIME:-unknown}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      # Fallback für STORAGE_BACKEND=local + Branding-Logos: ohne diese
+      # Volumes schlagen Datei-Uploads am read_only-Rootfs fehl (EROFS).
+      - uploads:/app/uploads
+      # [ARCTOS-FULL-2026-08-31 · OP-259] Reports muessen dieselbe Sicht
+      # haben wie Uploads. Der Worker erzeugt sie, `web` liefert sie aus —
+      # ohne gemeinsames Volume schreibt der Worker in sein EIGENES `/tmp`,
+      # und `fs.readFile(log.filePath)` in der Download-Route findet dort
+      # nichts.
+      - reports:/app/reports
+      - branding:/app/apps/web/public/uploads
+    environment:
+      # DATABASE_URL (superuser grc) is used by the docker-entrypoint ONLY,
+      # to run migrations at container start.
+      DATABASE_URL: postgresql://grc:${DB_PASSWORD:?Set DB_PASSWORD in .env}@postgres:5432/grc_platform
+      # #SEC-F01: the RUNTIME app pool connects as the non-superuser role
+      # grc_app so Row-Level Security is actually enforced (grc has BYPASSRLS
+      # and would silently disable every RLS policy). grc_app is provisioned
+      # by deploy/provision-grc-app.sh, which update-all.sh + setup-hetzner.sh
+      # run before (re)starting these containers.
+      #
+      # [ARCTOS-FULL-2026-08-31 / WP10 · S08-17, S13-10]
+      # Hier stand `${GRC_APP_PASSWORD:-}` und darueber der Kommentar
+      # "If GRC_APP_PASSWORD is unset the app falls back to DATABASE_URL in
+      # code". Das war FALSCH: `??` prueft auf undefined/null, und Compose
+      # setzt die Variable — nur eben leer. Es entstand also kein Fallback,
+      # sondern ein GESETZTER, UNGUELTIGER URL (`grc_app:` mit leerem
+      # Passwort) und damit ein Verbindungsfehler. Der Kommentar beschrieb
+      # ein Verhalten, das der Code nicht hatte — in einem GRC-Produkt der
+      # schwerere Mangel, weil ein Pruefer sich darauf verlaesst.
+      # `:?` macht daraus einen sofortigen, lesbaren Abbruch beim
+      # `docker compose up`.
+      APP_DATABASE_URL: postgresql://grc_app:${GRC_APP_PASSWORD:?Set GRC_APP_PASSWORD in .env — ohne die Nicht-Superuser-Rolle grc_app ist RLS wirkungslos (S13-09/S13-10); anlegen mit deploy/provision-grc-app.sh}@postgres:5432/grc_platform
+      AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET in .env}
+      AUTH_URL: ${AUTH_URL:-http://localhost:3000}
+      AUTH_TRUST_HOST: "true"
+      WB_ENCRYPTION_KEY: ${WB_ENCRYPTION_KEY:?Set WB_ENCRYPTION_KEY in .env}
+      # #S08-17: stand ohne `:?` und ohne Default. Fehlte die Variable,
+      # setzte Compose einen leeren String (mit einer Warnung auf stderr,
+      # die im `update-all.sh`-Aufruf durch `| tail -5` unterging).
+      CONNECTOR_ENCRYPTION_KEY: ${CONNECTOR_ENCRYPTION_KEY:?Set CONNECTOR_ENCRYPTION_KEY in .env — openssl rand -hex 32}
+      # Encrypt-at-rest for single-column app secrets (SSO client secret,
+      # connector OAuth refresh tokens). openssl rand -base64 32
+      # #S08-17: leerer Default entfernt. `secret-crypto.ts` verweigert zur
+      # Laufzeit korrekt (fail-hard), aber der Container startete und wirkte
+      # gesund — der Defekt zeigte sich erst, wenn Monate spaeter jemand SSO
+      # konfigurieren wollte.
+      SECRET_ENCRYPTION_KEY: ${SECRET_ENCRYPTION_KEY:?Set SECRET_ENCRYPTION_KEY in .env — openssl rand -base64 32}
+      SECRET_ENCRYPTION_KEY_PREVIOUS: ${SECRET_ENCRYPTION_KEY_PREVIOUS:-}
+      # ── Neue Pflicht-Betriebsvariablen der Remediation ───────────────
+      # [WP8 · S07-03] Pseudonymisierungsschluessel. Ohne ihn greift ein
+      # Installationsschluessel IN der Datenbank — das "zusaetzliche Wissen"
+      # nach Art. 4 Nr. 5 DSGVO laege dann im selben Dump wie die Daten.
+      # Vernichtungsverfahren: docs/runbook.md §7.
+      PII_PSEUDONYM_KEY: ${PII_PSEUDONYM_KEY:?Set PII_PSEUDONYM_KEY in .env — openssl rand -hex 32 (WP8/S07-03)}
+      PII_PSEUDONYM_KEY_ID: ${PII_PSEUDONYM_KEY_ID:-default}
+      WB_PSEUDONYM_KEY: ${WB_PSEUDONYM_KEY:-}
+      IP_PSEUDONYM_KEY: ${IP_PSEUDONYM_KEY:-}
+      CRON_SECRET: ${CRON_SECRET:?Set CRON_SECRET in .env}
+      NODE_ENV: production
+      REDIS_URL: redis://redis:6379
+      RUN_SEEDS: ${RUN_SEEDS:-false}
+      # [OP-272] deploy/rollback.sh sets this for the rolled-back container: the
+      # database is always newer than an old image, so the old image must not
+      # migrate. Regular deploys leave it unset.
+      SKIP_MIGRATIONS: ${SKIP_MIGRATIONS:-false}
+      # #SEC-F04: SEED_DEMO_DATA seeds accounts with KNOWN passwords — keep
+      # false on any instance with real data. Even if set to true, the
+      # entrypoint refuses in production unless ALLOW_DEMO_SEED_IN_PROD=true
+      # is also set (demo/throwaway boxes only).
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-false}
+      ALLOW_DEMO_SEED_IN_PROD: ${ALLOW_DEMO_SEED_IN_PROD:-false}
+      # Optional
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_ENABLED: ${EMAIL_ENABLED:-false}
+      # DMS-Storage (local = Volume oben; s3 = Garage-Sidecar/extern)
+      UPLOAD_DIR: ${UPLOAD_DIR:-/app/uploads/documents}
+      # [ARCTOS-FULL-2026-08-31 · OP-259] Ohne diese Zeile faellt
+      # `packages/reporting/src/generator.ts` auf `os.tmpdir()` zurueck —
+      # also auf das container-private tmpfs.
+      REPORT_OUTPUT_DIR: ${REPORT_OUTPUT_DIR:-/app/reports}
+      STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-1}
+      # #S06-11: serverseitige Verschlüsselung, wo das Backend sie kann
+      # (leer = keine — das Trust-Portal behauptet sie dann auch nicht).
+      S3_SSE: ${S3_SSE:-}
+      S3_SSE_KMS_KEY_ID: ${S3_SSE_KMS_KEY_ID:-}
+      # #S06-03: Anzahl der eigenen Reverse-Proxys vor der App. Ohne diesen
+      # Wert gilt jede X-Forwarded-For-Angabe als Selbstauskunft des Clients
+      # und wird im Signatur-Zertifikat als solche ausgewiesen.
+      # [WP9 · S10-05c] Dieselbe Variable steuert jetzt auch das Rate-Limit:
+      # getClientIp() zählt die vertrauenswürdigen Hops von RECHTS im
+      # X-Forwarded-For. Vorher nahm es den ERSTEN Eintrag — also den vom
+      # Client gelieferten — und ein einziger Header-Wert pro Versuch hob das
+      # Login-Limit vollständig auf. 0 = XFF ganz ignorieren (App direkt
+      # exponiert), 2 = CDN vor Caddy. Muss der tatsaechlichen Zahl eigener
+      # Reverse-Proxys entsprechen (Caddy = 1), sonst ist das Login-Limit per
+      # Header umgehbar.
+      #
+      # [ARCTOS-FULL-2026-08-31 · OP-260] Dieser Schluessel stand hier
+      # ZWEIMAL im selben `environment:`-Block, mit zwei verschiedenen
+      # Begruendungen und demselben Wert. Wirkung hatte das keine — YAML
+      # behaelt den letzten, und beide lauteten `${TRUSTED_PROXY_HOPS:-1}`.
+      # Gefaehrlich war die Anlage: wer eine der beiden Stellen aendert,
+      # aendert je nach Reihenfolge nichts, und die Begruendung darueber
+      # stimmt dann fuer den geltenden Wert nicht mehr. Zusammengefuehrt.
+      TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-1}
+      # [WP9 · S10-05] Rate-Limit-Budgets, Format "<Anzahl>/<Sekunden>".
+      # ADR-019 hat diese Variablen versprochen; gelesen hat sie bis zu
+      # diesem Audit niemand. Leer lassen = Vorgaben aus lib/rate-limit.ts.
+      RATE_LIMIT_DEFAULT: ${RATE_LIMIT_DEFAULT:-}
+      RATE_LIMIT_AUTH: ${RATE_LIMIT_AUTH:-}
+      RATE_LIMIT_COPILOT: ${RATE_LIMIT_COPILOT:-}
+      RATE_LIMIT_AI: ${RATE_LIMIT_AI:-}
+      RATE_LIMIT_IMPORT: ${RATE_LIMIT_IMPORT:-}
+      RATE_LIMIT_EXPORT: ${RATE_LIMIT_EXPORT:-}
+      RATE_LIMIT_UPLOAD: ${RATE_LIMIT_UPLOAD:-}
+      RATE_LIMIT_PORTAL: ${RATE_LIMIT_PORTAL:-}
+      RATE_LIMIT_INTAKE: ${RATE_LIMIT_INTAKE:-}
+      # Obergrenze der Token-Bucket-Map (S10-23: vorher unbegrenzt).
+      RATE_LIMIT_MAX_BUCKETS: ${RATE_LIMIT_MAX_BUCKETS:-50000}
+      # [WP4 · S03-01] HMAC-Siegel der Audit-Anker. Ohne ihn ist die Kette
+      # Integritaetspruefung, aber keine Tamper-Evidence gegen einen
+      # Datenbank-Superuser; /api/v1/audit-log/integrity meldet dann
+      # `anchor_unsealed`. Erzeugen mit `openssl rand -hex 32`.
+      #
+      # [ARCTOS-FULL-2026-08-31 · OP-260] `AUDIT_SEAL_KEY` und
+      # `AUDIT_SEAL_KEY_ID` standen hier ZWEIMAL im selben
+      # `environment:`-Block (Zeilen 254/255 und 333/334), mit zwei
+      # Begruendungen und zwei verschiedenen `:?`-Fehlermeldungen. Der Wert
+      # war beide Male derselbe, die Wirkung also keine — YAML behaelt den
+      # letzten. Zusammengefuehrt; die verbliebene Fehlermeldung ist die,
+      # die auch der `worker` fuehrt.
+      AUDIT_SEAL_KEY: ${AUDIT_SEAL_KEY:?Set AUDIT_SEAL_KEY in .env — ohne ihn sind die Audit-Anker unsigniert (WP4/S03-01)}
+      AUDIT_SEAL_KEY_ID: ${AUDIT_SEAL_KEY_ID:-k1}
+      # #S06-05: RFC-3161-Zeitstempel für Signaturglieder ("0" = aus).
+      SIGNATURE_TSA_ENABLED: ${SIGNATURE_TSA_ENABLED:-1}
+      FREETSA_CA_PEM: ${FREETSA_CA_PEM:-}
+      # ClamAV-Scan (leer = übersprungen)
+      CLAMAV_HOST: ${CLAMAV_HOST:-}
+      CLAMAV_PORT: ${CLAMAV_PORT:-3310}
+      CLAMAV_FAIL_CLOSED: ${CLAMAV_FAIL_CLOSED:-}
+      # Impressum (§ 5 DDG) — siehe .env.production.example
+      IMPRINT_COMPANY_NAME: ${IMPRINT_COMPANY_NAME:-}
+      IMPRINT_LEGAL_FORM: ${IMPRINT_LEGAL_FORM:-}
+      IMPRINT_STREET: ${IMPRINT_STREET:-}
+      IMPRINT_CITY: ${IMPRINT_CITY:-}
+      IMPRINT_COUNTRY: ${IMPRINT_COUNTRY:-Deutschland}
+      IMPRINT_EMAIL: ${IMPRINT_EMAIL:-}
+      IMPRINT_PHONE: ${IMPRINT_PHONE:-}
+      IMPRINT_MANAGING_DIRECTORS: ${IMPRINT_MANAGING_DIRECTORS:-}
+      IMPRINT_REGISTER_COURT: ${IMPRINT_REGISTER_COURT:-}
+      IMPRINT_REGISTER_NUMBER: ${IMPRINT_REGISTER_NUMBER:-}
+      IMPRINT_VAT_ID: ${IMPRINT_VAT_ID:-}
+      IMPRINT_BUSINESS_ID: ${IMPRINT_BUSINESS_ID:-}
+      IMPRINT_SUPERVISORY_AUTHORITY: ${IMPRINT_SUPERVISORY_AUTHORITY:-}
+      IMPRINT_PROFESSIONAL_TITLE: ${IMPRINT_PROFESSIONAL_TITLE:-}
+      IMPRINT_RESPONSIBLE_FOR_CONTENT: ${IMPRINT_RESPONSIBLE_FOR_CONTENT:-}
+      IMPRINT_SHOW_EU_DISPUTE_NOTICE: ${IMPRINT_SHOW_EU_DISPUTE_NOTICE:-true}
+      IMPRINT_ADDITIONAL_TEXT: ${IMPRINT_ADDITIONAL_TEXT:-}
+      # Datenschutz-Defaults
+      PRIVACY_CONTROLLER_NAME: ${PRIVACY_CONTROLLER_NAME:-}
+      PRIVACY_CONTROLLER_ADDRESS: ${PRIVACY_CONTROLLER_ADDRESS:-}
+      PRIVACY_DPO_NAME: ${PRIVACY_DPO_NAME:-}
+      PRIVACY_DPO_EMAIL: ${PRIVACY_DPO_EMAIL:-}
+      PRIVACY_HOSTING_LOCATION: ${PRIVACY_HOSTING_LOCATION:-Hetzner Online GmbH, Deutschland}
+      PRIVACY_SUPERVISORY_AUTHORITY: ${PRIVACY_SUPERVISORY_AUTHORITY:-}
+      PRIVACY_ADDITIONAL_TEXT: ${PRIVACY_ADDITIONAL_TEXT:-}
+    # [ARCTOS-FULL-2026-08-31 / WP10 · S13-13b]
+    # `web` hatte KEINEN Healthcheck, obwohl postgres, redis, garage und
+    # clamav einen hatten und WP9 den Worker nachgeruestet hat. Wirkung:
+    # `restart: unless-stopped` reagiert nur auf einen BEENDETEN Prozess.
+    # Ein haengender Node-Prozess (Event-Loop blockiert, Pool erschoepft)
+    # wurde nie neu gestartet — waehrend runbook.md:118 zusagte
+    # "Docker-Restart-Policy greift automatisch". Das galt nur fuer den
+    # sauberen Crash, nicht fuer den haeufigeren Hang; und weil auch kein
+    # externes Monitoring existierte (#S13-11), gab es ueberhaupt keinen
+    # Mechanismus, der einen haengenden Container erkennt.
+    #
+    # `start_period` deckt den Migrationslauf des Entrypoints ab; er kann
+    # auf einer grossen Datenbank mehrere Minuten dauern.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'node -e "fetch(''http://127.0.0.1:3000/api/v1/health'').then(r=>r.json().then(j=>process.exit(r.ok&&j.status!==''unhealthy''?0:1))).catch(()=>process.exit(1))"'
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 180s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - arctos
+
+  # ── ARCTOS Worker (Cron Jobs, Background Tasks) ───────────────
+  worker:
+    logging: *default-logging # #S13-16
+    # [OP-273] An explicit name, like `web`. Without it Compose named the image
+    # after the project (`arctos-worker`), so rollback.sh — which looks for
+    # `grc-worker` — never found a target and never swapped the worker image,
+    # and tenants had no stable name to run the same worker build under.
+    image: ghcr.io/${GITHUB_REPOSITORY:-arctos}/grc-worker:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    # #SEC-F07: immutable root filesystem, matching the web service. The
+    # worker writes to exactly two places: /app/uploads (retention-purge /
+    # erase, mounted as a volume below) and transient caches. The cache
+    # dirs (tsx/esbuild transpile cache, npx/npm) are redirected onto the
+    # /tmp tmpfs via the *_CACHE / TMPDIR env vars below so a read-only
+    # rootfs never blocks them.
+    read_only: true
+    tmpfs:
+      - /tmp
+    environment:
+      # ── Datenbankrolle ───────────────────────────────────────────────
+      # #SEC-F01b: der Worker fährt org-übergreifende SYSTEMjobs ("für jede
+      # Org …" — 129 Cron-Dateien). Unter grc_app + RLS bräuchte jede Zeile
+      # einen Org-Kontext und sähe ohne ihn 0 Zeilen; die Jobs täten still
+      # nichts. Der Worker braucht also BYPASSRLS.
+      #
+      # [ARCTOS-FULL-2026-08-31 / WP9 · S01-09] Bis hierher stand als Rolle
+      # der SUPERUSER `grc`. BYPASSRLS und SUPERUSER sind aber nicht dasselbe:
+      # Superuser bringt zusätzlich COPY … TO PROGRAM, pg_read_file(),
+      # ALTER SYSTEM und Eigentümerrechte auf jedes Objekt mit — nichts davon
+      # braucht ein Cron-Job, und genau daraus bestand die Eskalationsstufe
+      # von S10-01 (beliebiges SQL aus einer Continuous-Audit-Regel auf genau
+      # diesem Pool). `grc_worker` ist NOSUPERUSER, NOCREATEDB, NOCREATEROLE,
+      # BYPASSRLS und wird von deploy/provision-grc-app.sh angelegt
+      # (GRC_WORKER_PASSWORD setzen). apps/worker/src/lib/db-role-guard.ts
+      # beendet den Prozess in Produktion, wenn er trotzdem als Superuser
+      # verbindet.
+      #
+      # ARCTOS_ALLOW_PRIVILEGED_DB bleibt nötig: die Startup-Assertion in
+      # packages/db (S01-10) verlangt sie für JEDE privilegierte Rolle, also
+      # auch für BYPASSRLS ohne Superuser. Genau so ist sie gemeint — die
+      # Entscheidung steht sichtbar und einzeln widerrufbar im Deployment.
+      DATABASE_URL: postgresql://grc_worker:${GRC_WORKER_PASSWORD:?Set GRC_WORKER_PASSWORD in .env — siehe deploy/provision-grc-app.sh}@postgres:5432/grc_platform
+      ARCTOS_ALLOW_PRIVILEGED_DB: "true"
+      CRON_SECRET: ${CRON_SECRET:?Set CRON_SECRET in .env}
+      NODE_ENV: production
+      REDIS_URL: redis://redis:6379
+      # ── Scheduler (WP9 · S10-02) ─────────────────────────────────────
+      # Der Worker hat jetzt einen eigenen In-Process-Scheduler; vor diesem
+      # Audit rief NIEMAND die 128 Cron-Endpunkte auf. Auf "false" setzen,
+      # wenn ausnahmsweise ein externer Scheduler die Endpunkte treibt —
+      # beide Wege nehmen denselben Advisory Lock und schließen sich
+      # gegenseitig aus, doppelte Läufe sind also auch im Mischbetrieb
+      # ausgeschlossen. Bei mehreren Worker-Instanzen kann der Scheduler in
+      # allen aktiv bleiben: der Lock entscheidet, wer läuft.
+      CRON_SCHEDULER_ENABLED: ${CRON_SCHEDULER_ENABLED:-true}
+      # Aufbewahrung des Laufprotokolls job_run (Tage; Fehlläufe doppelt).
+      JOB_RUN_RETENTION_DAYS: ${JOB_RUN_RETENTION_DAYS:-90}
+      # ── Audit-Verankerung (WP4 · S03-01/S03-10) ──────────────────────
+      # Ohne AUDIT_SEAL_KEY sind Anker-Siegel zwar verkettet, aber nicht
+      # signiert; /api/v1/audit-log/integrity meldet das als
+      # `anchor_unsealed`. Der Key gehört in die Secret-Rotation.
+      AUDIT_SEAL_KEY: ${AUDIT_SEAL_KEY:?Set AUDIT_SEAL_KEY in .env — ohne ihn sind die Audit-Anker unsigniert (WP4/S03-01)}
+      AUDIT_SEAL_KEY_ID: ${AUDIT_SEAL_KEY_ID:-k1}
+      FREETSA_CA_PEM: ${FREETSA_CA_PEM:-}
+      AUDIT_ANCHOR_RETRY_DAYS: ${AUDIT_ANCHOR_RETRY_DAYS:-14}
+      # ── [OP-265] Vier Pflichtvariablen, die der Worker-Container nie sah ──
+      #
+      # `scripts/assert-runtime-config.mjs` verlangt sie fuer die Rolle
+      # `worker`; im `web`-Block stehen drei davon laengst. Hier fehlten sie
+      # alle vier — und ein Wert in `/opt/arctos/.env` erreicht einen
+      # Container NICHT von allein: die Datei speist die Variablen-Ersetzung
+      # dieser Compose-Datei, nicht die Umgebung des Prozesses. Was nicht hier
+      # steht, existiert drinnen nicht.
+      #
+      # Deshalb meldete der Waechter am 2026-09-11 genau diese vier als
+      # "nicht gesetzt", obwohl alle vier mit gueltigen Werten in der `.env`
+      # standen. Der Deploy brach in Schritt [3/6] ab; die naheliegende
+      # Vermutung (auskommentierte Platzhalter, die `ensure_env_secret`
+      # ueberspringt) war falsch — nachgesehen wurde, und die Werte waren da.
+      #
+      # GRC_WORKER_PASSWORD wurde bisher nur IN die `DATABASE_URL`
+      # interpoliert. Das genuegt der Verbindung, aber nicht dem Waechter, der
+      # `process.env.GRC_WORKER_PASSWORD` prueft — und die Pruefung ist
+      # berechtigt: `deploy/provision-grc-app.sh` legt die Rolle `grc_worker`
+      # mit genau diesem Wert an.
+      PII_PSEUDONYM_KEY: ${PII_PSEUDONYM_KEY:?Set PII_PSEUDONYM_KEY in .env — HMAC der Pseudonymisierung (WP8/S07-03)}
+      PII_PSEUDONYM_KEY_ID: ${PII_PSEUDONYM_KEY_ID:-default}
+      WB_ENCRYPTION_KEY: ${WB_ENCRYPTION_KEY:?Set WB_ENCRYPTION_KEY in .env — AES-256-GCM der Hinweisgebermeldungen (HinSchG)}
+      CONNECTOR_ENCRYPTION_KEY: ${CONNECTOR_ENCRYPTION_KEY:?Set CONNECTOR_ENCRYPTION_KEY in .env — Verschluesselung gespeicherter Connector-Zugangsdaten}
+      GRC_WORKER_PASSWORD: ${GRC_WORKER_PASSWORD:?Set GRC_WORKER_PASSWORD in .env — siehe deploy/provision-grc-app.sh}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_ENABLED: ${EMAIL_ENABLED:-false}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # Embedding-Sync-Cron braucht den OpenAI-Key (fehlte bisher!)
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      # Connector-/SSO-Secret-Entschlüsselung in Crons
+      SECRET_ENCRYPTION_KEY: ${SECRET_ENCRYPTION_KEY:-}
+      SECRET_ENCRYPTION_KEY_PREVIOUS: ${SECRET_ENCRYPTION_KEY_PREVIOUS:-}
+      # Retention-Purge löscht Files über das Storage-Interface —
+      # muss dieselbe Storage-Config sehen wie web
+      UPLOAD_DIR: ${UPLOAD_DIR:-/app/uploads/documents}
+      # [ARCTOS-FULL-2026-08-31 · OP-259] Ohne diese Zeile faellt
+      # `packages/reporting/src/generator.ts` auf `os.tmpdir()` zurueck —
+      # also auf das container-private tmpfs.
+      REPORT_OUTPUT_DIR: ${REPORT_OUTPUT_DIR:-/app/reports}
+      STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-1}
+      S3_SSE: ${S3_SSE:-}
+      S3_SSE_KMS_KEY_ID: ${S3_SSE_KMS_KEY_ID:-}
+      PORT: "3001"
+      # #SEC-F07: keep every transient write on the /tmp tmpfs so read_only
+      # rootfs holds. `npx tsx` (CMD) + esbuild transpile-cache honour these.
+      TMPDIR: /tmp
+      XDG_CACHE_HOME: /tmp/.cache
+      NPM_CONFIG_CACHE: /tmp/.npm
+    volumes:
+      # Gleiche Sicht auf lokale Uploads wie web (Retention-Purge/Erase)
+      - uploads:/app/uploads
+      # [ARCTOS-FULL-2026-08-31 · OP-259] Reports muessen dieselbe Sicht
+      # haben wie Uploads. Der Worker erzeugt sie, `web` liefert sie aus —
+      # ohne gemeinsames Volume schreibt der Worker in sein EIGENES `/tmp`,
+      # und `fs.readFile(log.filePath)` in der Download-Route findet dort
+      # nichts.
+      - reports:/app/reports
+    # [WP9 · S10-21] Vorher hatte weder `web` noch `worker` einen
+    # Healthcheck, und /health war eine Konstante: ein Worker mit totem
+    # Verbindungspool antwortete weiter "ok", und `restart: unless-stopped`
+    # griff nur bei einem Prozessabbruch, nie bei einem hängenden Prozess.
+    # /health prüft jetzt die Datenbank (SELECT 1) und antwortet sonst 503.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'node -e "fetch(''http://127.0.0.1:3001/health'').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"'
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - arctos
+    # Kein Port exposed — nur intern via Docker-Netzwerk erreichbar
+
+  # ── Betriebsmetriken und Sicherheitsalarme ────────────────────
+  # [ARCTOS-FULL-2026-08-31 / WP10 · S13-11, S13-12; ADR-017 Phase 1]
+  #
+  # Vor diesem Audit gab es KEIN Monitoring: eine vollstaendige Suche nach
+  # healthchecks.io / alertmanager / prometheus / promtail / loki / sentry /
+  # opentelemetry / statsd / datadog ueber apps, packages, deploy, scripts,
+  # .github und beide Compose-Dateien ergab null Treffer. ADR-017 stand seit
+  # 4,5 Monaten auf "Proposed" und terminierte Phase 1 auf "Woche 1". Ein
+  # Ausfall wurde durch Nutzerreport entdeckt; die im DR-Playbook zugesagte
+  # RTO von 5 min beginnt bei "Incident Confirmed" — es gab nichts, was
+  # einen Incident bestaetigt.
+  #
+  # Ebenso wenig gab es einen Alarm auf ein sicherheitsrelevantes Ereignis
+  # (#S13-12): nicht auf fehlgeschlagene Logins, nicht auf Massenexporte,
+  # nicht auf einen Bruch der Audit-Hash-Kette, nicht auf Job-Fehler. Die
+  # DATEN lagen vor — niemand las sie.
+  #
+  # Dieser Dienst wertet sie aus und alarmiert. Er verbindet als
+  # `grc_worker` (BYPASSRLS, kein SUPERUSER), weil die Auswertung
+  # org-uebergreifend liest; die Web-App darf das absichtlich nicht (S01-10).
+  # Er ist NICHT nach aussen exponiert — kein `ports:`-Block, erreichbar nur
+  # im Docker-Netz unter http://ops-metrics:9105/metrics.
+  #
+  # Ohne ALERT_WEBHOOK_URL / HEALTHCHECKS_URL schreibt er die Alarme
+  # strukturiert nach stderr. Das ist der ehrliche Mindestzustand: sichtbar
+  # statt abwesend. Beide Ziele gehoeren in die Inbetriebnahme-Checkliste
+  # (docs/runbook.md §8).
+  ops-metrics:
+    logging: *default-logging # #S13-16
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+    entrypoint: ["node", "/app/scripts/ops-metrics.mjs"]
+    environment:
+      NODE_ENV: production
+      # Lesend org-uebergreifend — dieselbe Rolle wie der Worker.
+      DATABASE_URL: postgresql://grc_worker:${GRC_WORKER_PASSWORD:?Set GRC_WORKER_PASSWORD in .env — siehe deploy/provision-grc-app.sh}@postgres:5432/grc_platform
+      ARCTOS_ALLOW_PRIVILEGED_DB: "true"
+      OPS_METRICS_PORT: "9105"
+      OPS_INTERVAL_SECONDS: ${OPS_INTERVAL_SECONDS:-60}
+      BACKUP_DIR: /backups
+      # Alarmkanal. Slack-, Teams-, Mattermost- und Alertmanager-Webhooks
+      # nehmen alle einen JSON-POST entgegen.
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+      # Dead-Man's-Switch (ADR-017 Phase 1). Bleibt der Ping aus, alarmiert
+      # der Dienst — das faengt auch den Fall "Host komplett tot" ab, den
+      # ein Exporter auf demselben Host per Definition nicht melden kann.
+      HEALTHCHECKS_URL: ${HEALTHCHECKS_URL:-}
+      ALERT_FAILED_LOGINS_5M: ${ALERT_FAILED_LOGINS_5M:-20}
+      ALERT_EXPORT_ROWS_1H: ${ALERT_EXPORT_ROWS_1H:-50000}
+      ALERT_JOB_FAILURES_1H: ${ALERT_JOB_FAILURES_1H:-3}
+      TMPDIR: /tmp
+      XDG_CACHE_HOME: /tmp/.cache
+      NPM_CONFIG_CACHE: /tmp/.npm
+    volumes:
+      # Nur lesend: die Stempel von db-backup.sh, offsite-sync.sh und
+      # dr-restore-drill.sh sind die Grundlage von
+      # arctos_backup_age_seconds, arctos_offsite_backup_age_seconds und
+      # arctos_dr_drill_age_seconds.
+      - /opt/arctos/backups:/backups:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'node -e "fetch(''http://127.0.0.1:9105/readyz'').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"'
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - arctos
+
+volumes:
+  pgdata:
+  reports:
+  uploads:
+  branding:
+  # #S06-09: minio und minio-init sind entfernt. Das Volume bleibt nur,
+  # bis die Daten nach Garage übernommen sind (deploy/MINIO-TO-GARAGE-
+  # MIGRATION.md) — danach `docker volume rm <projekt>_miniodata`.
+  miniodata:
+  garagemeta:
+  garagedata:
+  clamdb:
+
+networks:
+  arctos:
+    driver: bridge

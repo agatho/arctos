@@ -1,0 +1,132 @@
+{
+  "title": "Dashboards",
+  "welcomeUser": "Willkommen, {name}",
+  "welcome": "Hier ist Ihre GRC-Übersicht für heute.",
+  "widgets": {
+    "openRisks": "Offene Risiken",
+    "activeControls": "Aktive Kontrollen",
+    "pendingFindings": "Offene Feststellungen",
+    "complianceScore": "Compliance-Score",
+    "recentChanges": "Letzte Änderungen",
+    "notifications": "Benachrichtigungen",
+    "myTasks": "Meine Aufgaben",
+    "upcomingAudits": "Anstehende Audits",
+    "complianceScoreEmpty": "Noch keine Risiken erfasst",
+    "complianceScoreFormula": "Anteil der Risiken mit Status geschlossen oder akzeptiert an allen erfassten Risiken"
+  },
+  "risk": {
+    "appetite": {
+      "exceeded": "über Risikoappetit"
+    },
+    "detail": {
+      "statuses": {
+        "closed": "geschlossen",
+        "accepted": "akzeptiert"
+      }
+    }
+  },
+  "subtitle": "Erstellen und verwalten Sie Ihre individuellen GRC-Dashboards",
+  "createDashboard": "Neues Dashboard",
+  "dashboardName": "Name",
+  "dashboardNamePlaceholder": "z.B. CISO-Übersicht",
+  "description": "Beschreibung",
+  "descriptionPlaceholder": "Optionale Beschreibung des Dashboards",
+  "visibility": "Sichtbarkeit",
+  "personal": "Persoenlich",
+  "team": "Team",
+  "organization": "Organisation",
+  "orgDefaults": "Org-Standard",
+  "orgDefault": "Org-Standard",
+  "all": "Alle",
+  "myTasks": {
+    "viewAll": "Alle Aufgaben anzeigen",
+    "empty": "Keine Aufgaben zugewiesen",
+    "error": "Aufgaben konnten nicht geladen werden"
+  },
+  "notifications": {
+    "empty": "Keine neuen Benachrichtigungen",
+    "error": "Benachrichtigungen konnten nicht geladen werden",
+    "markRead": "Als gelesen markieren"
+  },
+  "recentChanges": {
+    "empty": "Keine aktuellen Änderungen",
+    "error": "Änderungen konnten nicht geladen werden"
+  },
+  "upcomingAudits": {
+    "empty": "Keine anstehenden Audits"
+  },
+  "timeAgo": {
+    "justNow": "gerade eben",
+    "minutesAgo": "vor {count} Min.",
+    "hoursAgo": "vor {count} Std.",
+    "yesterday": "gestern",
+    "daysAgo": "vor {count} Tagen"
+  },
+  "widgetsTitle": "Widgets",
+  "edit": "Bearbeiten",
+  "duplicate": "Duplizieren",
+  "delete": "Löschen",
+  "cancel": "Abbrechen",
+  "create": "Erstellen",
+  "save": "Speichern",
+  "discard": "Verwerfen",
+  "apply": "Anwenden",
+  "remove": "Entfernen",
+  "exportPdf": "PDF-Export",
+  "confirmDelete": "Dashboard wirklich löschen?",
+  "noDashboards": "Keine Dashboards vorhanden",
+  "createFirst": "Erstes Dashboard erstellen",
+  "dashboardNotFound": "Dashboard nicht gefunden",
+  "backToList": "Zurück zur Übersicht",
+  "noWidgets": "Noch keine Widgets hinzugefuegt",
+  "addWidgets": "Widgets hinzufuegen",
+  "lastUpdated": "Zuletzt aktualisiert",
+  "widgetCatalog": "Widget-Katalog",
+  "searchWidgets": "Widgets suchen...",
+  "configureWidget": "Widget konfigurieren",
+  "widgetType": "Widget-Typ",
+  "customTitle": "Eigener Titel",
+  "dataSource": "Datenquelle",
+  "dataSourceHint": "Interner API-Endpunkt (/api/v1/...)",
+  "color": "Farbe",
+  "timeRange": "Zeitraum",
+  "timeRangeWeek": "Woche",
+  "timeRangeMonth": "Monat",
+  "timeRangeQuarter": "Quartal",
+  "timeRangeYear": "Jahr",
+  "maxEntries": "Max. Einträge",
+  "showTrend": "Trend anzeigen",
+  "showLegend": "Legende anzeigen",
+  "preview": "Vorschau",
+  "pdfFormat": "Format",
+  "pdfLandscape": "A4 Querformat",
+  "pdfPortrait": "A4 Hochformat",
+  "pdfGenerate": "PDF generieren",
+  "fromTemplate": "Aus Vorlage",
+  "templateCiso": "CISO-Übersicht",
+  "templateRiskManager": "Risikomanager",
+  "templateAuditor": "Prüfer",
+  "error": {
+    "notFound": "Nicht gefunden",
+    "forbidden": "Keine Berechtigung"
+  },
+  "success": {
+    "created": "Dashboard erstellt",
+    "updated": "Dashboard aktualisiert",
+    "deleted": "Dashboard gelöscht"
+  },
+  "widgetsLabel": "Widgets",
+  "widget": {
+    "retry": "Erneut versuchen",
+    "configure": "Konfigurieren",
+    "remove": "Entfernen",
+    "moduleUnavailable": "Modul nicht verfügbar",
+    "dataUnavailable": "Daten nicht verfügbar",
+    "today": "Heute",
+    "overdueDays": "{days} T überfällig",
+    "inDays": "{days} T",
+    "yes": "Ja",
+    "no": "Nein",
+    "noUpcomingDeadlines": "Keine anstehenden Termine"
+  }
+}

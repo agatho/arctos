@@ -1,0 +1,42 @@
+{
+  "title": "KI-Evidenzprüfung",
+  "description": "Autonomer Evidenzanalyse-Agent für Compliance-Verifizierung",
+  "newJob": "Neuer Prüfauftrag",
+  "totalReviewed": "Gesamt geprüft",
+  "compliant": "Konform",
+  "nonCompliant": "Nicht konform",
+  "openGaps": "Offene Luecken",
+  "avgConfidence": "Durchschn. Konfidenz",
+  "recentJobs": "Letzte Aufträge",
+  "topGaps": "Wichtigste Luecken",
+  "artifacts": "Artefakte",
+  "jobDetail": "Details zum Evidenzprüfauftrag",
+  "results": "Ergebnisse",
+  "gaps": "Luecken",
+  "confidence": "Konfidenz",
+  "status": {
+    "pending": "Ausstehend",
+    "running": "Laufend",
+    "completed": "Abgeschlossen",
+    "failed": "Fehlgeschlagen",
+    "cancelled": "Abgebrochen"
+  },
+  "classification": {
+    "compliant": "Konform",
+    "partially_compliant": "Teilweise konform",
+    "non_compliant": "Nicht konform",
+    "inconclusive": "Nicht eindeutig"
+  },
+  "gapType": {
+    "missing_evidence": "Fehlende Evidenz",
+    "outdated": "Veraltet",
+    "incomplete": "Unvollständig",
+    "quality_issue": "Qualitätsproblem"
+  },
+  "gapStatus": {
+    "open": "Offen",
+    "acknowledged": "Bestätigt",
+    "remediated": "Behoben",
+    "false_positive": "Falsch-Positiv"
+  }
+}

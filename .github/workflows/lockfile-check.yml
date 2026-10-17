@@ -1,0 +1,67 @@
+# Lockfile-Kompatibilitäts-Gate
+# ---------------------------------------------------------------------------
+# Hintergrund (2026-07-10): Ein mit npm 11 (Windows-Dev) umgeschriebenes
+# package-lock.json ließ `npm ci` mit npm 10 im Docker-Deps-Stage
+# (node:22.20-alpine) scheitern — "Missing: react@x.y.z from lock file".
+# Dieser Check führt `npm ci --dry-run` mit exakt dem Container-Image des
+# Dockerfiles aus und fängt solche Drifts vor dem Merge ab.
+# Das Image hier MUSS mit ARG NODE_IMAGE im Dockerfile übereinstimmen.
+name: lockfile-check
+
+on:
+  pull_request:
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - "apps/*/package.json"
+      - "packages/*/package.json"
+      - ".github/workflows/lockfile-check.yml"
+  push:
+    branches: [main]
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - "apps/*/package.json"
+      - "packages/*/package.json"
+
+permissions:
+  contents: read
+
+concurrency:
+  # One in-flight run per workflow per ref. Superseded runs are cancelled on
+  # pull requests only -- a cancelled run leaves NO check run behind, and
+  # deploy/update-all.sh [1c/6] reads the target commit's own check runs and
+  # aborts when it finds no green one. Cancelling a main-branch run would
+  # therefore make that commit undeployable.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  npm-ci-dry-run:
+    name: npm ci --dry-run (container npm)
+    runs-on: ${{ vars.ARCTOS_RUNNER || 'ubuntu-latest' }}
+    container:
+      image: node:22.20-alpine # muss Dockerfile ARG NODE_IMAGE entsprechen
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Versions
+        run: node --version && npm --version
+      - name: Validate lockfile against container npm
+        run: npm ci --dry-run --no-audit --no-fund
+
+      # [OP-295] A `container:` job runs its steps as root, so everything it
+      # checks out is root-owned. On a GitHub-hosted runner that is harmless --
+      # the VM is discarded after the job. On a self-hosted runner the workspace
+      # PERSISTS and is shared with every other job, and the runner service runs
+      # as an unprivileged user, so the next job's `actions/checkout` cannot
+      # clean it and dies with `EACCES: permission denied, rmdir`. Measured on
+      # 2026-10-09: this job left 7 359 root-owned files behind and took Lint,
+      # Type Check and DB Migration down with it, which in turn skipped five
+      # more jobs. Hand ownership back to whoever owns the runner's work
+      # directory -- a directory this job did not create, so its owner is the
+      # runner's own user on hosted and self-hosted runners alike.
+      - name: Return the workspace to the runner's user
+        if: always()
+        run: |
+          ROOT="${GITHUB_WORKSPACE%/*/*}"
+          chown -R "$(stat -c '%u:%g' "$ROOT")" "$GITHUB_WORKSPACE" || true

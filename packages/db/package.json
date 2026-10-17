@@ -1,0 +1,41 @@
+{
+  "name": "@grc/db",
+  "version": "0.1.0",
+  "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "main": "src/index.ts",
+  "scripts": {
+    "lint": "eslint . --no-error-on-unmatched-pattern",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "dotenv -e ../../.env -e ../../apps/web/.env.local -- drizzle-kit migrate",
+    "db:migrate-all": "tsx src/migrate-all.ts",
+    "db:seed": "tsx src/seed.ts",
+    "db:seed:demo": "dotenv -e ../../.env -e ../../apps/web/.env.local -- tsx src/seed-demo.ts",
+    "db:seed-risk": "tsx src/seed-risk.ts",
+    "db:seed-all": "tsx src/seed-all.ts",
+    "db:studio": "drizzle-kit studio",
+    "test": "vitest run --passWithNoTests && node tests/run-db-suites.mjs",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "test:rls": "vitest run --config vitest.rls.config.ts",
+    "test:coverage": "vitest run --coverage --passWithNoTests",
+    "db:create-admin": "tsx src/create-admin.ts",
+    "db:seed:e2e-users": "tsx src/seed-e2e-users.ts"
+  },
+  "dependencies": {
+    "@grc/shared": "^0.1.0",
+    "@types/bcryptjs": "^2.4.6",
+    "bcryptjs": "^3.0.3",
+    "drizzle-orm": "^0.45.3",
+    "drizzle-zod": "^0.8.3",
+    "postgres": "^3.4.9",
+    "server-only": "0.0.1"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^4.1.10",
+    "dotenv-cli": "^11.0.0",
+    "drizzle-kit": "^0.31.11",
+    "tsx": "^4.23.15",
+    "typescript": "^5.7",
+    "vitest": "^4.1.5"
+  }
+}

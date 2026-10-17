@@ -1,0 +1,116 @@
+# ============================================================================
+# Build-Kontext beider Produktionsimages.
+#
+# [ARCTOS-FULL-2026-08-31 / WP10 · S08-11]
+# Das Worker-Image enthielt den kompletten Quellbaum: 412 getrackte
+# Testdateien, `deploy/` mit setup-hetzner.sh, harden-server.sh,
+# create-tenant.sh, db-backup.sh, offsite-sync.sh, Caddyfile und
+# provision-grc-app.sh, beide Compose-Dateien und 81 SQL-Dateien. Wer über
+# eine beliebige andere Schwachstelle Dateizugriff im Container erlangte, las
+# dort die vollständige Betriebsdokumentation der Zielumgebung — die
+# Landkarte für die laterale Bewegung lag im Image.
+#
+# Ausgeschlossen wird ab hier alles, was zur Laufzeit nachweislich nicht
+# gebraucht wird. Zusätzlich kopiert Dockerfile.worker den Quellbaum jetzt
+# gezielt statt per `COPY . .`.
+# ============================================================================
+
+# ── Build-Artefakte und VCS ────────────────────────────────────────────────
+node_modules
+.next
+dist
+.turbo
+.git
+.github
+.serena
+.vercel
+coverage
+apps/web/.next
+apps/worker/dist
+packages/*/dist
+packages/*/coverage
+*.tsbuildinfo
+
+# ── Secrets und Umgebungsdateien ───────────────────────────────────────────
+*.env
+*.env.local
+*.env.production
+.env.example
+deploy/.env.sample
+deploy/.env.production.example
+
+# [OP-315] Auf dem Zielhost IST der Build-Kontext /opt/arctos -- dasselbe
+# Verzeichnis, in dem `.backup.key` liegt. `Dockerfile:69` ist `COPY . .`, und
+# diese Liste kannte die Datei nicht, also landete der Backup-Schluessel in der
+# builder-Schicht. Nachgewiesen am 2026-10-09 ueber die containerd-Snapshots:
+#
+#   /var/lib/containerd/.../snapshots/12058/fs/app/.backup.key
+#   /var/lib/containerd/.../snapshots/11987/fs/app/.backup.key
+#   /var/lib/containerd/.../snapshots/12246/fs/app/.backup.key
+#   /var/lib/containerd/.../snapshots/30/fs/.backup.key
+#
+# In den fertigen Abbildern steht er nicht: die Laufzeitstufen kopieren
+# einzelne Pfade aus dem builder, nicht den Baum, und nach GHCR geht nur die
+# Laufzeitstufe. Der Fund bleibt also auf dem Host. Trotzdem falsch -- ein
+# Schluessel, der jedes Backup oeffnet, hat in einer Bauschicht nichts zu
+# suchen. `*.key`/`*.pem` decken die naechste Datei dieser Art gleich mit ab.
+.backup.key
+*.key
+*.pem
+
+# ── Dokumentation ──────────────────────────────────────────────────────────
+docs
+docs-private
+CHANGELOG.md
+SECURITY.md
+CONTRIBUTING.md
+SETUP.md
+README.md
+AGENTS.md
+CODEOWNERS
+# NOTICE und THIRD-PARTY-LICENSES.md werden von beiden Dockerfiles GEZIELT
+# hineinkopiert (#S08-16, Namensnennungspflicht von 441 Paketen bei
+# Weitergabe als Image); SBOM/ ebenso (#S08-12). Deshalb hier bewusst NICHT
+# ausgeschlossen.
+
+# ── Tests (#S08-11) ────────────────────────────────────────────────────────
+tests
+apps/web/e2e
+**/tests/
+**/__tests__/
+**/*.test.ts
+**/*.test.tsx
+**/*.spec.ts
+**/*.spec.tsx
+playwright.config.ts
+playwright-report
+.playwright-cache
+test-results
+vitest.coverage.shared.ts
+**/vitest.config.ts
+
+# ── Betriebstopologie (#S08-11) ────────────────────────────────────────────
+# Diese Dateien beschreiben Hoster, Reverse-Proxy, Backup-Ziel,
+# Mandanten-Namensschema und Provisionierungsablauf. Sie laufen auf dem
+# HOST, nie im Container.
+deploy/
+docker-compose.yml
+docker-compose.production.yml
+docker/
+
+# ── Betriebsartefakte im Deploy-Baum (#S13-19) ─────────────────────────────
+# Der Build-Kontext ist /opt/arctos — also GENAU das Verzeichnis, in das
+# update-all.sh waehrend des Deploys schreibt. `COPY . .` (Dockerfile:69)
+# nimmt alles mit, was hier nicht steht. `*.env` deckt `.env` ab, nicht
+# aber `.env.bak.<epoch>`, wie es der Env-Migrationsschritt erzeugt.
+*.bak
+*.bak.*
+tenants/
+deploy-history.jsonl
+trace.out
+# ── Sonstiges ──────────────────────────────────────────────────────────────
+.DS_Store
+*.log
+*.tmp.*
+uploads/
+backups/

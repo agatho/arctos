@@ -1,0 +1,31 @@
+{
+  "title": "Regulatorischer Horizon Scanner",
+  "description": "Echtzeit-Monitoring regulatorischer Änderungen aus 50+ Quellen mit NLP-Klassifizierung",
+  "sources": "Quellen",
+  "items": "Scan-Einträge",
+  "calendar": "Kalender",
+  "activeSources": "Aktive Quellen",
+  "totalItems": "Einträge gesamt",
+  "newItems": "Neue Einträge",
+  "criticalItems": "Kritische Einträge",
+  "pendingAssessments": "Ausstehende Bewertungen",
+  "totalSources": "Quellen gesamt",
+  "nav": {
+    "dashboard": "Dashboard",
+    "sources": "Regulatorische Quellen",
+    "items": "Scan-Einträge",
+    "impactAssessments": "Auswirkungsbewertungen",
+    "calendar": "Regulatorischer Kalender"
+  },
+  "sourceTypes": {
+    "eu_oj": "EU-Amtsblatt",
+    "bsi": "BSI",
+    "bafin": "BaFin",
+    "enisa": "ENISA",
+    "eba": "EBA",
+    "esma": "ESMA",
+    "cert": "CERT",
+    "national_gazette": "Bundesanzeiger",
+    "custom": "Benutzerdefiniert"
+  }
+}

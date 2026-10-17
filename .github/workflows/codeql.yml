@@ -1,0 +1,86 @@
+name: CodeQL
+
+on:
+  # [OP-294] No `push: [main]`. Every merge used to trigger a scan of the same
+  # tree the pull_request run had already analysed on refs/pull/N/merge. The
+  # default branch is still analysed -- by the weekly schedule below, which is
+  # what keeps the repository's code-scanning alerts current -- and no merge
+  # can land unscanned, because the pull_request scan is a required check.
+  pull_request:
+    branches: [main]
+  schedule:
+    # Run weekly on Monday at 06:00 UTC
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  security-events: write
+  contents: read
+  actions: read
+
+concurrency:
+  # One in-flight run per workflow per ref. Superseded runs are cancelled on
+  # pull requests only -- a cancelled run leaves NO check run behind, and
+  # deploy/update-all.sh [1c/6] reads the target commit's own check runs and
+  # aborts when it finds no green one. Cancelling a main-branch run would
+  # therefore make that commit undeployable.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  analyze:
+    name: CodeQL Analysis
+    runs-on: ${{ vars.ARCTOS_RUNNER || 'ubuntu-latest' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript]
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@fddeee1a7ece751b577e409a89057319e3172939 # v4
+        with:
+          languages: ${{ matrix.language }}
+          queries: +security-extended,security-and-quality
+          # security-extended: additional security queries beyond default
+          # security-and-quality: includes code quality issues too
+
+      - name: Autobuild
+        uses: github/codeql-action/autobuild@fddeee1a7ece751b577e409a89057319e3172939 # v4
+
+      # Uploading results to the Code Scanning API needs code scanning enabled,
+      # which on a private repository means GitHub Advanced Security. Without
+      # it the upload step fails the job with
+      #
+      #     Code scanning is not enabled for this repository.
+      #
+      # and it does so AFTER a complete, successful analysis — the run that
+      # exposed this had already reported "scanned 3613 out of 3613 TypeScript
+      # files" and "Exported results to SARIF". Only the delivery failed.
+      #
+      # So the analysis is kept and only its destination changes: where the API
+      # is unavailable, the SARIF is written to disk and attached to the run as
+      # an artifact instead, so findings stay retrievable rather than being
+      # dropped. Skipping the analysis altogether would trade a red job for a
+      # blind spot. Both steps become live again on their own once the code is
+      # in a public repository, or once Advanced Security is enabled here and
+      # the repository variable ARCTOS_HAS_ADVANCED_SECURITY is set to "true".
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@fddeee1a7ece751b577e409a89057319e3172939 # v4
+        with:
+          category: "/language:${{ matrix.language }}"
+          upload: ${{ (github.event.repository.visibility == 'public' || vars.ARCTOS_HAS_ADVANCED_SECURITY == 'true') && 'always' || 'never' }}
+          output: codeql-sarif
+
+      - name: Keep the SARIF as an artifact when it cannot be uploaded
+        if: >-
+          github.event.repository.visibility != 'public' &&
+          vars.ARCTOS_HAS_ADVANCED_SECURITY != 'true'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: codeql-sarif-${{ matrix.language }}
+          path: codeql-sarif
+          if-no-files-found: error
+          retention-days: 30

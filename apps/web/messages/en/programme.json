@@ -1,0 +1,275 @@
+{
+  "loading": "Loading …",
+  "portfolio": {
+    "title": "Programme Portfolio",
+    "description": "Cross-programme overview of all active journeys in your organization. Aggregate KPIs, upcoming milestones, blockers at a glance — the steering view.",
+    "backToList": "Back to programme list",
+    "kpiJourneys": "Active programmes",
+    "kpiSteps": "Steps (done/total)",
+    "kpiOverdue": "Overdue steps",
+    "kpiBlocked": "Blocked steps",
+    "kpiMilestones30d": "Milestones in 30 d",
+    "filterMsType": "Filter management system",
+    "allMsTypes": "All types",
+    "cardSteps": "Steps",
+    "cardSubtasks": "Subtasks",
+    "cardOverdue": "Overdue",
+    "cardMilestones": "Milestones 30d",
+    "targetDate": "Target",
+    "empty": "No programmes match the current filter."
+  },
+  "notifications": {
+    "title": "Programme notifications",
+    "empty": "No open notifications.",
+    "markAllRead": "Mark all as read",
+    "viewAll": "Show all"
+  },
+  "myWork": {
+    "title": "My programme tasks",
+    "description": "All steps and subtasks from the Programme Cockpit where you are the assigned owner. Sorted by due date, grouped by programme.",
+    "backToList": "Back to programme list",
+    "kpiTotal": "Open tasks",
+    "kpiOverdue": "Overdue",
+    "kpiDueSoon": "Due in 7 days",
+    "filterIncludeCompleted": "Include completed",
+    "filterAllMsTypes": "All management systems",
+    "kindStep": "Step",
+    "kindSubtask": "Task",
+    "partOf": "part of",
+    "openStep": "Open",
+    "overdueDays": "{days, plural, one {1 day} other {# days}} overdue",
+    "emptyOpen": "No open tasks for you. Toggle \"Include completed\" above to see history.",
+    "emptyAll": "You are currently not assigned to any programme tasks."
+  },
+  "list": {
+    "title": "Programme Cockpit",
+    "description": "Guided introduction journeys for management systems — pick a programme or start a new one from a standard template.",
+    "createButton": "New Programme",
+    "empty": "No programme started yet.",
+    "startedAt": "Started",
+    "targetDate": "Target date",
+    "delete": "Delete",
+    "confirmDelete": "Really delete programme \"{name}\"?\n\nThe journey is soft-deleted (deletedAt set). Audit log and all steps/subtasks are preserved."
+  },
+  "new": {
+    "title": "Create new programme",
+    "description": "Description (optional)",
+    "step1Title": "1. Choose template",
+    "step2Title": "2. Define essentials",
+    "name": "Programme name",
+    "namePlaceholder": "e.g. ISO 27001 First-Time Certification 2026",
+    "startedAt": "Start date (optional)",
+    "estimatedDuration": "Estimated duration: {days} days",
+    "submit": "Start programme",
+    "cancel": "Cancel"
+  },
+  "dashboard": {
+    "health": "Health reason",
+    "openTimeline": "Open timeline",
+    "openGantt": "Gantt chart",
+    "openEvents": "Activity log",
+    "auditPack": "Audit pack (PDF)",
+    "deleteJourney": "Delete programme",
+    "deleteDialogTitle": "Delete programme",
+    "deleteDialogBody": "You are deleting the programme \"{name}\". It will not be shown in the cockpit anymore but is retained in the audit log and database (soft-delete). Recovery only via SQL.",
+    "deleteDialogSoftHint": "Note: For permanent removal contact the DBA. Soft-deletes are kept by design so ISO 27001 §10 audit requirements stay satisfied.",
+    "deleteConfirmLabel": "Type \"{name}\" to confirm:",
+    "deleteCancel": "Cancel",
+    "deleteConfirmButton": "Delete permanently",
+    "progressTitle": "Progress",
+    "aggregate": {
+      "total": "Total steps",
+      "completed": "completed",
+      "inProgress": "in progress",
+      "blocked": "blocked",
+      "overdue": "overdue",
+      "healthScore": "Health score"
+    }
+  },
+  "kanban": {
+    "emptyPhase": "No steps in this phase."
+  },
+  "blockers": {
+    "title": "Blockers",
+    "summary": "{blocked} steps blocked, {overdue} steps overdue.",
+    "blockedHeading": "Blocked",
+    "overdueHeading": "Overdue"
+  },
+  "nextActions": {
+    "title": "Next actions",
+    "errorPrefix": "Error",
+    "empty": "No open actions.",
+    "overdueDays": "{days} day(s) overdue",
+    "dueInDays": "due in {days} day(s)",
+    "reason": {
+      "overdue": "Overdue",
+      "due_soon": "Due soon",
+      "in_progress": "In progress",
+      "unassigned": "No owner",
+      "next_in_sequence": "Next step",
+      "blocker_resolution": "Resolve blocker"
+    }
+  },
+  "step": {
+    "backToCockpit": "Back to cockpit",
+    "detailsTitle": "Step details",
+    "transitionTitle": "Change status",
+    "transitionTarget": "New status",
+    "selectTarget": "Please choose …",
+    "applyTransition": "Apply transition",
+    "reason": "Reason",
+    "reasonPlaceholder": "Reason required (≥ 5 characters)",
+    "dueDate": "Due",
+    "owner": "Owner",
+    "unassigned": "(unassigned)",
+    "requiredEvidence": "Evidence",
+    "subtaskProgress": "Task progress",
+    "blockReason": "Block reason",
+    "skipReason": "Skip reason",
+    "prerequisites": "Prerequisites",
+    "targetModule": "Linked module",
+    "milestone": "Milestone",
+    "edit": "Edit",
+    "save": "Save",
+    "cancel": "Cancel"
+  },
+  "subtask": {
+    "title": "Tasks",
+    "add": "Add task",
+    "create": "Create task",
+    "delete": "Delete task",
+    "confirmDelete": "Really delete this task?",
+    "empty": "No tasks defined yet. Add subtasks to break the step into actionable items.",
+    "newTitlePlaceholder": "What needs to be done? (e.g. Prepare workshop)",
+    "newDescriptionPlaceholder": "How will the task be carried out concretely?",
+    "unassigned": "— Owner —",
+    "markComplete": "Mark complete",
+    "markIncomplete": "Mark open",
+    "bulkEnter": "Multi-select",
+    "bulkExit": "Close selection",
+    "bulkSelected": "{count} selected",
+    "bulkSelectAll": "Select all",
+    "bulkClear": "Clear",
+    "bulkChooseAction": "— Choose action —",
+    "bulkActionStatus": "Set status",
+    "bulkActionOwner": "Assign owner",
+    "bulkActionDueShift": "Shift due date (days)",
+    "bulkActionDueSet": "Set due date",
+    "bulkApply": "Apply",
+    "status": {
+      "pending": "Open",
+      "in_progress": "In progress",
+      "completed": "Completed",
+      "skipped": "Skipped"
+    },
+    "deliverable": {
+      "policy": "Policy",
+      "register": "Register",
+      "evidence": "Evidence",
+      "control": "Control",
+      "methodology": "Methodology",
+      "presentation": "Presentation",
+      "decision": "Decision"
+    }
+  },
+  "link": {
+    "title": "Links",
+    "add": "Add link",
+    "create": "Create link",
+    "confirmDelete": "Really remove this link?",
+    "empty": "No links yet. Connect this step to risks, controls, documents or other module entries.",
+    "dropZoneTitle": "Drop evidence here",
+    "dropZoneHint": "PDF, Office, images up to 50 MB. Auto-creates a Document, links it, computes SHA-256 hash for audit trail.",
+    "uploadButton": "Choose file",
+    "uploading": "Uploading: {name} …",
+    "kindLabel": "Kind",
+    "typeLabel": "Relation",
+    "labelLabel": "Label",
+    "labelPlaceholder": "Name or short description",
+    "urlLabel": "URL",
+    "notesLabel": "Note",
+    "suggestionsError": "Suggestions could not be loaded",
+    "kind": {
+      "risk": "Risk",
+      "control": "Control",
+      "document": "Document",
+      "asset": "Asset",
+      "incident": "Incident",
+      "treatment": "Treatment",
+      "finding": "Finding",
+      "process": "Process",
+      "work_item": "Work item",
+      "catalog_entry": "Catalog entry",
+      "url": "External URL"
+    },
+    "type": {
+      "related": "related",
+      "mitigates": "mitigates",
+      "evidences": "evidences",
+      "deliverable": "deliverable",
+      "reference": "reference"
+    }
+  },
+  "approval": {
+    "requestError": "The approval could not be requested",
+    "approveError": "The approval could not be granted",
+    "rejectError": "The approval could not be rejected"
+  },
+  "gantt": {
+    "title": "Gantt chart",
+    "description": "Phases + steps over time. Click a bar to open the step. Today line in red, milestones marked with ★."
+  },
+  "timeline": {
+    "title": "Timeline & milestones",
+    "phasesHeading": "Phase plan",
+    "milestonesHeading": "Milestones",
+    "noMilestones": "No milestones in this programme.",
+    "overallProgress": "Overall progress"
+  },
+  "events": {
+    "title": "Activity log",
+    "empty": "No events yet."
+  },
+  "msType": {
+    "isms": "ISMS",
+    "bcms": "BCMS",
+    "dpms": "DPMS",
+    "aims": "AIMS",
+    "esg": "ESG",
+    "tcms": "Tax CMS",
+    "iccs": "Internal Control System",
+    "other": "Other"
+  },
+  "pdcaPhase": {
+    "plan": "Plan",
+    "do": "Do",
+    "check": "Check",
+    "act": "Act",
+    "continuous": "Continuous"
+  },
+  "status": {
+    "journey": {
+      "planned": "Planned",
+      "active": "Active",
+      "on_track": "On track",
+      "at_risk": "At risk",
+      "blocked": "Blocked",
+      "completed": "Completed",
+      "archived": "Archived"
+    },
+    "step": {
+      "pending": "Pending",
+      "blocked": "Blocked",
+      "in_progress": "In progress",
+      "review": "Review",
+      "completed": "Completed",
+      "skipped": "Skipped",
+      "cancelled": "Cancelled"
+    }
+  },
+  "progress": {
+    "label": "Progress",
+    "percent": "{percent} percent complete",
+    "unknown": "Progress unknown"
+  }
+}

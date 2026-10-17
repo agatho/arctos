@@ -1,0 +1,52 @@
+{
+  "title": "Prädiktive Risikointelligenz",
+  "description": "ML-basierte Risikovorhersagen, Anomalieerkennung und Fruehwarnsystem",
+  "models": "Modelle",
+  "radar": "Risikoradar",
+  "anomalies": "Anomalien",
+  "activeModels": "Aktive Modelle",
+  "totalPredictions": "Vorhersagen gesamt",
+  "earlyWarnings": "Fruehwarnungen",
+  "criticalAnomalies": "Kritische Anomalien",
+  "avgAccuracy": "Durchschn. Genauigkeit",
+  "topEarlyWarnings": "Wichtigste Fruehwarnungen",
+  "topAnomalies": "Wichtigste Anomalien",
+  "models": {
+    "title": "Vorhersagemodelle",
+    "create": "Modell erstellen",
+    "type": "Modelltyp",
+    "algorithm": "Algorithmus",
+    "target": "Zielmetrik",
+    "accuracy": "Genauigkeit",
+    "samples": "Trainingsdaten",
+    "train": "Trainieren"
+  },
+  "anomalies": {
+    "title": "Anomalieerkennung",
+    "deviation": "Abweichung",
+    "investigate": "Untersuchen",
+    "resolve": "Beheben"
+  },
+  "radar": {
+    "title": "Prädiktiver Risikoradar",
+    "description": "Visuelle Übersicht der vorhergesagten Risikoentwicklungen über alle Entitäten",
+    "current": "Aktuell",
+    "predicted": "Vorhergesagt",
+    "noData": "Keine Vorhersagedaten verfügbar. Erstellen und trainieren Sie ein Modell, um Vorhersagen zu generieren."
+  },
+  "predictions": {
+    "title": "Vorhersagen",
+    "horizon": "Horizont",
+    "confidence": "Konfidenz",
+    "trend": "Trend"
+  },
+  "correlations": {
+    "title": "Korrelationsanalyse",
+    "strength": "Korrelationsstärke"
+  },
+  "emptyState": {
+    "title": "Noch keine Vorhersagemodelle",
+    "description": "Erstellen und trainieren Sie ein Vorhersagemodell, um Risikovorhersagen, Anomalieerkennung und Fruehwarnungen zu generieren.",
+    "createModel": "Erstes Modell erstellen"
+  }
+}

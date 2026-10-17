@@ -1,0 +1,112 @@
+{
+  "title": "Evidence-Konnektoren",
+  "subtitle": "Automatische Evidenz-Sammlung aus Cloud-, Identitäts-, DevOps- und IT-Systemen",
+  "addConnector": "Konnektor hinzufuegen",
+  "dashboard": {
+    "totalConnectors": "Konnektoren gesamt",
+    "active": "aktiv",
+    "healthy": "Gesund",
+    "degraded": "beeinträchtigt",
+    "testsRun24h": "Tests (24h)",
+    "last24h": "Letzte 24 Stunden",
+    "passRate": "Bestehensrate",
+    "artifacts": "Artefakte",
+    "stale": "veraltet"
+  },
+  "nav": {
+    "cloud": "Cloud-Infrastruktur",
+    "cloudDesc": "AWS, Azure, GCP Sicherheitstests",
+    "identity": "Identität & SaaS",
+    "identityDesc": "Entra ID, Google Workspace, M365",
+    "devops": "DevOps & IT",
+    "devopsDesc": "Git, Issue-Tracking, Endgeräte",
+    "frameworks": "Framework-Mappings",
+    "frameworksDesc": "Framework-übergreifende Compliance-Abdeckung"
+  },
+  "connectorList": {
+    "title": "Alle Konnektoren",
+    "empty": "Noch keine Konnektoren konfiguriert. Fuegen Sie einen Konnektor hinzu, um automatisch Evidenzen zu sammeln."
+  },
+  "statuses": {
+    "active": "Aktiv",
+    "inactive": "Inaktiv",
+    "error": "Fehler",
+    "disabled": "Deaktiviert",
+    "pending_setup": "Einrichtung ausstehend"
+  },
+  "cloud": {
+    "title": "Cloud-Infrastruktur-Konnektoren",
+    "subtitle": "Automatische Sicherheitstests für AWS, Azure und GCP",
+    "connectors": "Konnektoren",
+    "criticalFindings": "kritische Befunde",
+    "notConfigured": "Nicht konfiguriert",
+    "totalTests": "Tests gesamt",
+    "passRate": "Bestehensrate"
+  },
+  "identity": {
+    "title": "Identitäts- & SaaS-Konnektoren",
+    "subtitle": "Identity-Provider, SaaS-Plattformen und HR-Systeme überwachen",
+    "totalUsers": "Benutzer gesamt",
+    "mfaCompliance": "MFA-Compliance",
+    "staleAccounts": "Inaktive Konten",
+    "privilegedAccounts": "Privilegierte Konten",
+    "pendingReviews": "Ausstehende Reviews",
+    "saasCompliance": "SaaS-Compliance"
+  },
+  "devops": {
+    "title": "DevOps & IT-Konnektoren",
+    "subtitle": "Git-Sicherheit, Issue-Tracking-SLA, Endgeräte- und Netzwerk-Compliance",
+    "repos": "Repositories",
+    "branchProtection": "Branch-Schutz",
+    "codeReview": "Code-Review-Abdeckung",
+    "criticalFindings": "Kritische Befunde",
+    "endpointCompliance": "Endgeräte-Compliance",
+    "firewallCompliance": "Firewall-Compliance"
+  },
+  "frameworks": {
+    "title": "Cross-Framework Mapping Engine",
+    "subtitle": "Einmal bewerten, überall compliant — Abdeckung über 10+ Frameworks",
+    "runGapAnalysis": "Lueckenanalyse",
+    "heatmap": "Abdeckungs-Heatmap",
+    "overallCoverage": "Gesamtabdeckung",
+    "acrossFrameworks": "über {count} Frameworks",
+    "frameworksTracked": "Frameworks erfasst",
+    "lastAnalysis": "Letzte Analyse",
+    "noAnalysis": "Noch keine Analyse durchgeführt",
+    "coverageByFramework": "Abdeckung je Framework",
+    "noData": "Noch keine Framework-Abdeckungsdaten. Führen Sie eine Lueckenanalyse durch.",
+    "gaps": "Luecken",
+    "topGaps": "Groesste Compliance-Luecken"
+  },
+  "heatmap": {
+    "title": "Abdeckungs-Heatmap",
+    "subtitle": "Visuelle Übersicht der Compliance-Abdeckung über Frameworks und Kategorien",
+    "framework": "Framework",
+    "overall": "Gesamt",
+    "noData": "Keine Heatmap-Daten verfügbar. Führen Sie zuerst Lueckenanalysen durch.",
+    "legend": "Legende",
+    "categoryNotMeasured": "Für die Kategorien liegt keine Messung vor. Die Kategorie-Abdeckung wird erst befüllt, wenn ein Framework-Coverage-Snapshot eine Kategoriematrix enthält; bis dahin werden hier keine Werte ausgewiesen."
+  },
+  "gapAnalysis": {
+    "title": "Lueckenanalyse",
+    "subtitle": "Compliance-Luecken je Framework identifizieren und Maßnahmen priorisieren",
+    "runForFramework": "Analyse für Framework starten",
+    "results": "Analyseergebnisse",
+    "noResults": "Noch keine Lueckenanalysen durchgeführt. Wählen Sie oben ein Framework.",
+    "controls": "Kontrollen",
+    "covered": "abgedeckt",
+    "missing": "fehlend"
+  },
+  "detail": {
+    "notFound": "Connector nicht gefunden",
+    "runTests": "Tests ausführen",
+    "runHealthCheck": "Health-Check ausführen",
+    "delete": "Connector löschen",
+    "confirmDelete": "Diesen Connector löschen?",
+    "deleteFailed": "Der Connector konnte nicht gelöscht werden.",
+    "testResults": "Testergebnisse",
+    "noTestResults": "Noch keine Testergebnisse. „Tests ausführen“ klicken.",
+    "scanned": "{category} – {count} geprüft",
+    "durationMs": "{ms} ms"
+  }
+}

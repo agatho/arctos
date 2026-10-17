@@ -1,0 +1,181 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1774256069131,
+      "tag": "0000_lethal_scorpion",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1774257653063,
+      "tag": "0001_tearful_chamber",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1774403742810,
+      "tag": "0002_hesitant_gauntlet",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1774421376046,
+      "tag": "0003_noisy_gwen_stacy",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1774427501225,
+      "tag": "0004_bright_patch",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1774429511800,
+      "tag": "0005_nostalgic_smiling_tiger",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1774448242879,
+      "tag": "0006_friendly_the_spike",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1774469473815,
+      "tag": "0007_sudden_lila_cheney",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1774470654074,
+      "tag": "0008_special_magdalene",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1774476108324,
+      "tag": "0009_old_taskmaster",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1774480906849,
+      "tag": "0010_absent_queen_noir",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1774485680635,
+      "tag": "0011_flimsy_lifeguard",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1774508441478,
+      "tag": "0012_demonic_invisible_woman",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1774514738599,
+      "tag": "0013_fair_dust",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1774519701491,
+      "tag": "0014_sprint5b_isms_assessment",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1774522777092,
+      "tag": "0015_sprint6_bcms",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1774530115169,
+      "tag": "0016_sprint7_dpms",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1774538008929,
+      "tag": "0017_sprint8_audit_mgmt",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1774541491994,
+      "tag": "0018_sprint9_tprm_contracts",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1774549324144,
+      "tag": "0019_sprint9b_supplier_portal",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1774553568442,
+      "tag": "0020_slimy_vulcan",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1774560855275,
+      "tag": "0021_sprint11_ccm_intelligence",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1774585077959,
+      "tag": "0022_sprint12_whistleblowing",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1774642736100,
+      "tag": "0023_same_celestials",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1774644167852,
+      "tag": "0024_sprint13a_branding",
+      "breakpoints": true
+    }
+  ]
+}

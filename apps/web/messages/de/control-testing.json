@@ -1,0 +1,42 @@
+{
+  "title": "KI-Kontrollprüfung",
+  "description": "Automatisierte Kontrollprüfung mit KI-generierten Skripten und Checklisten",
+  "scripts": "Testskripte",
+  "checklists": "Checklisten",
+  "activeScripts": "Aktive Skripte",
+  "passRate": "Bestehensquote",
+  "failRate": "Durchfallquote",
+  "learningPatterns": "Lernmuster",
+  "recentExecutions": "Letzte Ausführungen",
+  "execution": "Ausführung",
+  "inProgress": "In Bearbeitung",
+  "scripts": {
+    "title": "Testskripte",
+    "create": "Skript erstellen",
+    "aiGenerate": "KI-Generierung",
+    "active": "Aktiv",
+    "inactive": "Inaktiv",
+    "run": "Ausführen",
+    "aiGenerated": "KI-generiert"
+  },
+  "checklists": {
+    "title": "Prüfchecklisten",
+    "create": "Checkliste erstellen",
+    "aiGenerate": "KI-Generierung",
+    "items": "Punkte",
+    "due": "Fällig"
+  },
+  "executions": {
+    "title": "Testausführungen",
+    "findings": "Feststellungen"
+  },
+  "learning": {
+    "title": "Lernmuster",
+    "patternTypes": {
+      "common_failure": "Häufiger Fehler",
+      "effective_test": "Effektiver Test",
+      "false_positive": "Falsch-Positiv",
+      "improvement": "Verbesserung"
+    }
+  }
+}

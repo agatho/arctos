@@ -1,0 +1,14 @@
+# Ratschenliste zu scripts/check-route-rls-context.mjs (#SEC-F01b-RUN).
+# Jede Zeile ist eine Route, die authentifiziert bare `db.*`-Reads OHNE
+# Request-Kontext-Rahmen macht. Die Liste darf nur schrumpfen.
+#
+# [ARCTOS-FULL-2026-08-31 · OP-084] Stand dieser Welle: LEER.
+# Die 115 Eintraege der Vorgaengerfassung sind alle gewickelt (E2E-Triage vom
+# 2026-09-02, Kommentarzeile "withErrorHandler opens the requestDbStorage.run()
+# frame" in jeder der 115 Dateien) — nachgezaehlt, nicht angenommen. Die Liste
+# wurde damals nicht nachgezogen, weshalb dieses Tor seither in JEDEM CI-Lauf
+# rot war: der Waechter meldet auch das Gegenteil eines Befunds, naemlich
+# "Baseline-Eintrag verletzt nicht mehr — Ratsche nachziehen".
+#
+# Eine leere Datei ist hier das Ziel und kein Verlust: der Waechter faellt
+# jetzt bei der ERSTEN neuen ungewickelten Route um, nicht erst bei der 116.

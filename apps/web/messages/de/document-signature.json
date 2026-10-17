@@ -1,0 +1,89 @@
+{
+  "tabTitle": "Signaturen",
+  "signedBadge": "Signiert",
+  "sequentialBadge": "Sequenziell",
+  "description": "Elektronische Signaturen für dieses Dokument anfordern und nachverfolgen.",
+  "empty": "Noch keine Signaturanforderungen für dieses Dokument.",
+  "requestedAt": "Angefordert",
+  "dueDate": "Frist",
+  "you": "Sie",
+  "requestStatus": {
+    "pending": "Ausstehend",
+    "completed": "Abgeschlossen",
+    "declined": "Abgelehnt",
+    "cancelled": "Storniert",
+    "invalidated": "Ungültig — Datei nach Anforderung geändert"
+  },
+  "requestDialog": {
+    "trigger": "Signatur anfordern",
+    "title": "Signaturen anfordern",
+    "signers": "Signer (in Reihenfolge)",
+    "addSigner": "Signer hinzufügen …",
+    "noSigners": "Noch keine Signer ausgewählt.",
+    "moveUp": "Nach oben",
+    "moveDown": "Nach unten",
+    "remove": "Entfernen",
+    "sequential": "Reihenfolge erzwingen",
+    "sequentialHint": "Signer müssen nacheinander in der festgelegten Reihenfolge signieren.",
+    "message": "Nachricht an die Signer",
+    "messagePlaceholder": "Optionale Nachricht, z. B. Kontext oder Hinweise …",
+    "dueDate": "Frist (optional)",
+    "cancel": "Abbrechen",
+    "submit": "Anforderung senden"
+  },
+  "signerStatus": {
+    "signedAt": "Signiert am {date}",
+    "declineReason": "Ablehnungsgrund",
+    "upNext": "Signatur ausstehend — jetzt an der Reihe"
+  },
+  "signArea": {
+    "title": "Ihre Signatur wird angefordert",
+    "legalNotice": "Mit dem Klick auf „Signieren“ geben Sie eine einfache elektronische Signatur i.S.d. Art. 3 Nr. 10 eIDAS ab; ihre Rechtswirkung richtet sich nach Art. 25 Abs. 1 eIDAS. Es ist keine qualifizierte Signatur (QES). Zeitpunkt, IP-Adresse, Browserkennung und ein kryptografischer Hash der Datei werden erfasst, in die Hash-Kette der Signatur einbezogen und im verketteten Audit-Trail protokolliert. Wo eine externe Zeitstempelstelle erreichbar ist, wird der Zeitpunkt zusätzlich nach RFC 3161 bestätigt; andernfalls stammt er aus der Serveruhr — das Zertifikat weist das aus."
+  },
+  "signConfirm": {
+    "title": "Dokument elektronisch signieren?",
+    "body": "Sie signieren die Signaturanforderung „{title}“. Diese Aktion kann nicht rückgängig gemacht werden.",
+    "cancel": "Abbrechen",
+    "confirm": "Jetzt signieren"
+  },
+  "declineDialog": {
+    "title": "Signatur ablehnen",
+    "reason": "Begründung",
+    "reasonPlaceholder": "Warum lehnen Sie die Signatur ab? (Pflichtfeld)",
+    "cancel": "Abbrechen",
+    "confirm": "Ablehnen"
+  },
+  "actions": {
+    "sign": "Signieren",
+    "decline": "Ablehnen",
+    "cancel": "Anforderung stornieren",
+    "verify": "Verifizieren",
+    "certificate": "Zertifikat (PDF)"
+  },
+  "verify": {
+    "valid": "Signatur gültig — Hash-Kette vollständig, Datei neu gehasht und unverändert",
+    "invalid": "Verifikation fehlgeschlagen",
+    "chainValid": "Hash-Kette intakt",
+    "chainBroken": "Hash-Kette gebrochen ab Glied {index}",
+    "fileUnchanged": "Datei unverändert (Bytes im Objektspeicher neu gehasht)",
+    "fileChanged": "Datei wurde nach der Anforderung verändert",
+    "fileUnverifiable": "Datei nicht prüfbar — das Objekt konnte nicht gelesen werden",
+    "chainIncomplete": "Kette unvollständig — es fehlen Glieder am Ende der Zeremonie",
+    "timestampMissing": "Kein externer Zeitstempel — der Zeitpunkt stammt aus der Serveruhr",
+    "ipSelfReported": "IP-Adresse ist eine Selbstauskunft des Clients",
+    "creatorIsSigner": "Anforderer und Unterzeichner sind dieselbe Person"
+  },
+  "toasts": {
+    "requestCreated": "Signaturanforderung erstellt",
+    "signed": "Dokument signiert",
+    "declined": "Signatur abgelehnt",
+    "cancelled": "Signaturanforderung storniert",
+    "verifyError": "Verifikation fehlgeschlagen",
+    "error": "Aktion fehlgeschlagen"
+  },
+  "myPending": {
+    "title": "Meine ausstehenden Signaturen",
+    "empty": "Keine ausstehenden Signaturen",
+    "waitingForTurn": "Wartet auf vorherige Signer"
+  }
+}

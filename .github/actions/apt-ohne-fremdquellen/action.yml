@@ -1,0 +1,101 @@
+name: apt ohne Fremdquellen
+description: >-
+  Schaltet die vorkonfigurierten Fremdquellen des Runner-Images ab, bevor ein
+  Schritt `apt-get` benutzt. Ohne das stirbt der Job an einem Paketspiegel, den
+  er gar nicht braucht (OP-253).
+
+runs:
+  using: composite
+  steps:
+    # ── [ARCTOS-FULL-2026-08-31 · OP-253] ──────────────────────────────────
+    #
+    # Das ubuntu-latest-Image bringt Quellen mit, die mit diesem Projekt
+    # nichts zu tun haben — allen voran Google Chrome. Rotiert deren Index
+    # gerade, meldet `apt-get update`
+    #
+    #   E: Failed to fetch https://dl.google.com/linux/chrome-stable/deb/
+    #      dists/stable/main/binary-amd64/Packages.gz  Hash Sum mismatch
+    #
+    # und beendet sich mit 100. Unter `set -e` ist damit der ganze Job tot,
+    # BEVOR ein Test laeuft. Am 2026-09-09 hat das im Lauf 34382535195 drei
+    # von vier Anlaeufen gekostet (Unit Tests dreimal, E2E zweimal).
+    #
+    # Zwei Sachen zusammen loesen das, und beide sind noetig:
+    #
+    #   1. Die Fremdquellen kommen weg. Nicht ueber einen festen Dateinamen —
+    #      der waere still wirkungslos, sobald das Image ihn aendert, und
+    #      genau diese Form von stiller Ausnahme ist in diesem Audit
+    #      mehrfach die Ursache gewesen. Stattdessen: alles unter
+    #      `sources.list.d`, ausser den Ubuntu-Quellen selbst. Der Schritt
+    #      sagt, wie viele es waren.
+    #
+    #   2. Der Exit-Code von `apt-get update` entscheidet nichts mehr. Er ist
+    #      nicht die Frage — die Frage ist, ob sich die gebrauchten Pakete
+    #      installieren lassen, und die beantwortet `apt-get install`, das
+    #      weiterhin hart faellt. Ein kaputter Ubuntu-Index wird also NICHT
+    #      verschluckt: er faellt eine Zeile spaeter, mit der richtigen
+    #      Meldung.
+    - name: Fremdquellen des Runner-Images abschalten (OP-253)
+      shell: bash
+      run: |
+        set -uo pipefail
+
+        # [OP-299] Do nothing on a self-hosted runner.
+        #
+        # What this action neutralises belongs to the HOSTED runner IMAGE,
+        # which is discarded after the job. A self-hosted machine's apt
+        # sources belong to its owner: renaming them to `.op-253-aus` on
+        # every run is a permanent change to somebody's workstation, made by
+        # CI, never undone. On the Debian runner this would have disabled
+        # `docker.list` -- the source that keeps Docker itself updated, and
+        # Docker is what the runner needs most.
+        #
+        # It also cannot work there: the runner user has no passwordless
+        # sudo, so the first `sudo mv` would end the step.
+        if [ "${RUNNER_ENVIRONMENT:-}" != "github-hosted" ]; then
+          echo "Self-hosted runner (RUNNER_ENVIRONMENT=${RUNNER_ENVIRONMENT:-unset}):"
+          echo "leaving this machine's apt sources alone."
+          exit 0
+        fi
+
+        ABGESCHALTET=0
+        shopt -s nullglob
+        for QUELLE in /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+          # Keep the DISTRIBUTION's own sources. The runner image is Ubuntu
+          # when hosted and Debian when self-hosted (OP-299), so both names
+          # have to survive -- on Debian there is no `ubuntu.sources` at all.
+          case "$(basename "$QUELLE")" in
+            ubuntu.sources | ubuntu.list               | debian.sources | debian.list               | official-package-repositories.list) continue ;;
+          esac
+          sudo mv "$QUELLE" "$QUELLE.op-253-aus"
+          echo "  abgeschaltet: $QUELLE"
+          ABGESCHALTET=$((ABGESCHALTET + 1))
+        done
+        echo "Fremdquellen abgeschaltet: $ABGESCHALTET"
+
+        # A distribution source has to be left, or the `install` that follows
+        # finds nothing and reports "Unable to locate package" instead of the
+        # real reason.
+        #
+        # [OP-299] This used to be `ls /etc/apt/sources.list
+        # /etc/apt/sources.list.d/ubuntu.sources`, which is wrong twice over.
+        # `ls` with several arguments fails when ANY of them is missing, so
+        # the check demanded BOTH files although either one is enough; and it
+        # named an Ubuntu-only file, so on the Debian self-hosted runner the
+        # guard aborted every job that used this action -- 1 minute in, before
+        # a single test ran, naming a missing Ubuntu source on a machine that
+        # never had one. Count what is actually left instead.
+        VERBLIEBEN=0
+        [ -s /etc/apt/sources.list ] && VERBLIEBEN=1
+        # nullglob is set above, and the sources just disabled now end in
+        # `.op-253-aus`, so neither pattern matches them.
+        for REST in /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+          [ -s "$REST" ] && VERBLIEBEN=1
+        done
+        if [ "$VERBLIEBEN" -eq 0 ]; then
+          echo "No distribution apt source is left after disabling - aborted." >&2
+          exit 1
+        fi
+
+        sudo apt-get update -qq \
+          || echo "WARNUNG: apt-get update war nicht fehlerfrei; entscheidend ist das folgende install."

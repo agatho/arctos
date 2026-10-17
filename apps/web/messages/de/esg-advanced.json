@@ -1,0 +1,148 @@
+{
+  "title": "ESG Erweitert",
+  "materiality": {
+    "title": "Doppelte Wesentlichkeitsanalyse",
+    "subtitle": "CSRD-konforme Wesentlichkeitsanalysen nach Berichtsjahren",
+    "newAssessment": "Neue Analyse starten",
+    "dialogTitle": "Neue Wesentlichkeitsanalyse",
+    "reportingYear": "Berichtsjahr",
+    "cancel": "Abbrechen",
+    "create": "Erstellen",
+    "createFailed": "Die Analyse konnte nicht angelegt werden.",
+    "kpiTotal": "Analysen gesamt",
+    "kpiCompleted": "Abgeschlossen",
+    "kpiInProgress": "In Bearbeitung",
+    "empty": "Noch keine Wesentlichkeitsanalysen vorhanden.",
+    "emptyHint": "Klicken Sie auf „Neue Analyse starten“, um zu beginnen.",
+    "cardYear": "Berichtsjahr {year}",
+    "createdAt": "Erstellt",
+    "finalizedAt": "Abgeschlossen",
+    "status": {
+      "draft": "Entwurf",
+      "in_progress": "In Bearbeitung",
+      "completed": "Abgeschlossen"
+    },
+    "assessment": "Bewertung",
+    "iro": "IRO-Identifikation",
+    "iroTypes": {
+      "impact": "Auswirkung",
+      "risk": "Risiko",
+      "opportunity": "Chance"
+    },
+    "esrsTopics": {
+      "E1": "Klimawandel",
+      "E2": "Umweltverschmutzung",
+      "E3": "Wasser- und Meeresressourcen",
+      "E4": "Biodiversität",
+      "E5": "Ressourcennutzung und Kreislaufwirtschaft",
+      "S1": "Eigene Belegschaft",
+      "S2": "Arbeitskräfte in der Wertschöpfungskette",
+      "S3": "Betroffene Gemeinschaften",
+      "S4": "Verbraucher und Endnutzer",
+      "G1": "Geschäftsgebaren",
+      "G2": "Unternehmensführung"
+    },
+    "financialMateriality": "Finanzielle Wesentlichkeit",
+    "impactMateriality": "Auswirkungswesentlichkeit",
+    "matrix": "Wesentlichkeitsmatrix",
+    "stakeholder": "Stakeholder-Einbindung",
+    "finalize": "Bewertung abschließen",
+    "finalizeWarning": "Nach Abschluss kann die Bewertung nicht mehr bearbeitet werden",
+    "isMaterial": "Wesentlich",
+    "activatedDisclosures": "Aktivierte ESRS-Angabepflichten"
+  },
+  "carbon": {
+    "title": "CO2-Fussabdruck-Rechner",
+    "sources": "Emissionsquellen",
+    "activityData": "Aktivitätsdaten",
+    "factors": "Emissionsfaktoren",
+    "customFactor": "Eigenen Faktor hinzufügen",
+    "scope": {
+      "1": "Scope 1 (Direkt)",
+      "2": "Scope 2 (Indirekt Energie)",
+      "3": "Scope 3 (Wertschöpfungskette)"
+    },
+    "dataQuality": {
+      "measured": "Gemessen",
+      "calculated": "Berechnet",
+      "estimated": "Geschätzt"
+    },
+    "dualReporting": "Scope 2 Duale Berichterstattung",
+    "locationBased": "Standortbasiert",
+    "marketBased": "Marktbasiert",
+    "dashboard": "CO2-Dashboard",
+    "intensity": "Intensitätskennzahlen",
+    "sbtiPathway": "SBTi-Zielpfad"
+  },
+  "esrs": {
+    "title": "ESRS-Angabevorlagen",
+    "template": "Vorlage",
+    "dataPoints": "Datenpunkte",
+    "autoPopulated": "Automatisch befüllt",
+    "manualInput": "Manuelle Eingabe",
+    "narrative": "Narrativer Abschnitt",
+    "export": "Angabepaket exportieren"
+  },
+  "collection": {
+    "title": "Datenerhebung",
+    "campaign": "Erhebungskampagne",
+    "assignment": "Zuweisung",
+    "submit": "Daten einreichen",
+    "review": "Einreichung prüfen",
+    "progress": "Erhebungsfortschritt",
+    "validation": {
+      "error": "Fehler (blockiert Einreichung)",
+      "warning": "Warnung (Prüfung empfohlen)"
+    },
+    "myAssignments": "Meine Zuweisungen"
+  },
+  "supplyChain": {
+    "title": "Lieferketten-ESG",
+    "assessment": "Lieferanten-ESG-Bewertung",
+    "questionnaire": "ESG-Fragebogen",
+    "riskClassification": {
+      "low": "Geringes Risiko",
+      "medium": "Mittleres Risiko",
+      "high": "Hohes Risiko",
+      "critical": "Kritisches Risiko"
+    },
+    "correctiveAction": "Korrekturmaßnahme",
+    "lksg": "LkSG-Sorgfaltspflichten",
+    "dashboard": "Lieferketten-ESG-Dashboard",
+    "riskMap": "Geographische Risikokarte"
+  },
+  "climateScenarios": {
+    "title": "TCFD-Klimaszenarien",
+    "subtitle": "Physische und Transitionsrisiken nach TCFD-Empfehlungen und ESRS E1",
+    "refresh": "Aktualisieren",
+    "kpiTotal": "Szenarien gesamt",
+    "kpiPhysical": "Physische Risiken",
+    "kpiTransition": "Transitionsrisiken",
+    "kpiHighRisk": "Hohes Risiko (≥ 16)",
+    "pathwayCount": "{count, plural, one {# Szenario} other {# Szenarien}}",
+    "filterAll": "Alle",
+    "filterPhysical": "Physisch",
+    "filterTransition": "Transition",
+    "empty": "Keine Klimaszenarien vorhanden. Migration 0092 ausführen.",
+    "colScenario": "Szenario",
+    "colType": "Typ",
+    "colCategory": "Kategorie",
+    "colPathway": "Pfad",
+    "colHorizon": "Zeithorizont",
+    "colRisk": "Risiko (L×A)",
+    "colFinancial": "Finanzielle Auswirkung",
+    "colStatus": "Status",
+    "horizon": {
+      "short": "Kurzfristig (< 2030)",
+      "medium": "Mittelfristig (2030–2040)",
+      "long": "Langfristig (2040–2050+)"
+    },
+    "status": {
+      "draft": "Entwurf",
+      "identified": "Erfasst",
+      "assessed": "Bewertet",
+      "mitigated": "Gemindert",
+      "closed": "Abgeschlossen"
+    }
+  }
+}

@@ -1,0 +1,275 @@
+{
+  "loading": "Lade …",
+  "portfolio": {
+    "title": "Programm-Portfolio",
+    "description": "Übergreifender Überblick über alle aktiven Programme deiner Organisation. Aggregierte KPIs, kommende Meilensteine, Blocker auf einen Blick — die Steering-Sicht.",
+    "backToList": "Zurück zur Programm-Liste",
+    "kpiJourneys": "Aktive Programme",
+    "kpiSteps": "Schritte (erledigt/total)",
+    "kpiOverdue": "Überfällige Schritte",
+    "kpiBlocked": "Blockierte Schritte",
+    "kpiMilestones30d": "Meilensteine in 30 d",
+    "filterMsType": "Filter Managementsystem",
+    "allMsTypes": "Alle Typen",
+    "cardSteps": "Schritte",
+    "cardSubtasks": "Aufgaben",
+    "cardOverdue": "Überfällig",
+    "cardMilestones": "Meilensteine 30 d",
+    "targetDate": "Ziel",
+    "empty": "Keine Programme im aktuellen Filter."
+  },
+  "notifications": {
+    "title": "Programm-Benachrichtigungen",
+    "empty": "Keine offenen Benachrichtigungen.",
+    "markAllRead": "Alle als gelesen markieren",
+    "viewAll": "Alle anzeigen"
+  },
+  "myWork": {
+    "title": "Meine Programm-Aufgaben",
+    "description": "Alle Schritte und Sub-Aufgaben aus dem Programm-Cockpit, bei denen du als Verantwortlicher eingetragen bist. Sortiert nach Fälligkeit, gruppiert nach Programm.",
+    "backToList": "Zurück zur Programm-Liste",
+    "kpiTotal": "Offene Aufgaben",
+    "kpiOverdue": "Überfällig",
+    "kpiDueSoon": "Fällig in 7 Tagen",
+    "filterIncludeCompleted": "Auch abgeschlossene anzeigen",
+    "filterAllMsTypes": "Alle Managementsysteme",
+    "kindStep": "Schritt",
+    "kindSubtask": "Aufgabe",
+    "partOf": "Teil von",
+    "openStep": "Öffnen",
+    "overdueDays": "{days, plural, one {1 Tag} other {# Tage}} überfällig",
+    "emptyOpen": "Keine offenen Aufgaben für dich. Aktiviere oben „Auch abgeschlossene anzeigen\" um die Historie zu sehen.",
+    "emptyAll": "Du bist aktuell für keine Programm-Aufgaben verantwortlich."
+  },
+  "list": {
+    "title": "Programm-Cockpit",
+    "description": "Geführte Einführungsprozesse für Managementsysteme — wähle ein Programm oder erstelle ein neues aus einer Norm-Vorlage.",
+    "createButton": "Neues Programm",
+    "empty": "Noch kein Programm gestartet.",
+    "startedAt": "Gestartet",
+    "targetDate": "Zieldatum",
+    "delete": "Löschen",
+    "confirmDelete": "Programm „{name}\" wirklich löschen?\n\nDie Journey wird soft-gelöscht (deletedAt gesetzt). Audit-Log und alle Schritte/Subtasks bleiben erhalten."
+  },
+  "new": {
+    "title": "Neues Programm anlegen",
+    "description": "Beschreibung (optional)",
+    "step1Title": "1. Vorlage wählen",
+    "step2Title": "2. Eckdaten festlegen",
+    "name": "Programm-Name",
+    "namePlaceholder": "z. B. ISO 27001 Erst-Zertifizierung 2026",
+    "startedAt": "Startdatum (optional)",
+    "estimatedDuration": "Geschätzte Dauer: {days} Tage",
+    "submit": "Programm starten",
+    "cancel": "Abbrechen"
+  },
+  "dashboard": {
+    "health": "Status-Begründung",
+    "openTimeline": "Timeline öffnen",
+    "openGantt": "Gantt-Diagramm",
+    "openEvents": "Aktivitäts-Log",
+    "auditPack": "Audit-Pack (PDF)",
+    "deleteJourney": "Programm löschen",
+    "deleteDialogTitle": "Programm löschen",
+    "deleteDialogBody": "Du löschst das Programm „{name}\". Es wird nicht aus dem Cockpit angezeigt, bleibt aber im Audit-Log und in der Datenbank erhalten (Soft-Delete). Wiederherstellung nur per SQL.",
+    "deleteDialogSoftHint": "Tipp: Wenn du es endgültig entfernen willst, kontaktiere den DBA — wir lassen Soft-Deletes bewusst stehen, damit Audit-Anforderungen nach ISO 27001 §10 weiter erfüllt sind.",
+    "deleteConfirmLabel": "Tippe „{name}\" zur Bestätigung:",
+    "deleteCancel": "Abbrechen",
+    "deleteConfirmButton": "Endgültig löschen",
+    "progressTitle": "Fortschritt",
+    "aggregate": {
+      "total": "Schritte gesamt",
+      "completed": "abgeschlossen",
+      "inProgress": "in Arbeit",
+      "blocked": "blockiert",
+      "overdue": "überfällig",
+      "healthScore": "Health-Score"
+    }
+  },
+  "kanban": {
+    "emptyPhase": "Keine Schritte in dieser Phase."
+  },
+  "blockers": {
+    "title": "Blocker",
+    "summary": "{blocked} Schritte blockiert, {overdue} Schritte überfällig.",
+    "blockedHeading": "Blockiert",
+    "overdueHeading": "Überfällig"
+  },
+  "nextActions": {
+    "title": "Nächste Aktionen",
+    "errorPrefix": "Fehler",
+    "empty": "Keine offenen Aktionen.",
+    "overdueDays": "{days} Tag(e) überfällig",
+    "dueInDays": "fällig in {days} Tag(en)",
+    "reason": {
+      "overdue": "Überfällig",
+      "due_soon": "Fällig bald",
+      "in_progress": "In Arbeit",
+      "unassigned": "Ohne Owner",
+      "next_in_sequence": "Nächster Schritt",
+      "blocker_resolution": "Blocker auflösen"
+    }
+  },
+  "step": {
+    "backToCockpit": "Zurück zum Cockpit",
+    "detailsTitle": "Schritt-Details",
+    "transitionTitle": "Status ändern",
+    "transitionTarget": "Neuer Status",
+    "selectTarget": "Bitte wählen …",
+    "applyTransition": "Übergang anwenden",
+    "reason": "Begründung",
+    "reasonPlaceholder": "Begründung erforderlich (mind. 5 Zeichen)",
+    "dueDate": "Fällig",
+    "owner": "Verantwortlich",
+    "unassigned": "(nicht zugewiesen)",
+    "requiredEvidence": "Belege",
+    "subtaskProgress": "Aufgaben-Fortschritt",
+    "blockReason": "Blockade-Grund",
+    "skipReason": "Skip-Begründung",
+    "prerequisites": "Voraussetzungen",
+    "targetModule": "Verlinktes Modul",
+    "milestone": "Meilenstein",
+    "edit": "Bearbeiten",
+    "save": "Speichern",
+    "cancel": "Abbrechen"
+  },
+  "subtask": {
+    "title": "Aufgaben",
+    "add": "Aufgabe hinzufügen",
+    "create": "Aufgabe anlegen",
+    "delete": "Aufgabe löschen",
+    "confirmDelete": "Aufgabe wirklich löschen?",
+    "empty": "Keine Aufgaben definiert. Lege Sub-Tasks an, um den Schritt zu strukturieren.",
+    "newTitlePlaceholder": "Was ist zu tun? (z. B. Workshop vorbereiten)",
+    "newDescriptionPlaceholder": "Wie wird die Aufgabe konkret durchgeführt?",
+    "unassigned": "— Verantwortlicher —",
+    "markComplete": "Als erledigt markieren",
+    "markIncomplete": "Als offen markieren",
+    "bulkEnter": "Mehrfach-Auswahl",
+    "bulkExit": "Auswahl schließen",
+    "bulkSelected": "{count} ausgewählt",
+    "bulkSelectAll": "Alle auswählen",
+    "bulkClear": "Auswahl leeren",
+    "bulkChooseAction": "— Aktion wählen —",
+    "bulkActionStatus": "Status setzen",
+    "bulkActionOwner": "Owner zuweisen",
+    "bulkActionDueShift": "Datum verschieben (Tage)",
+    "bulkActionDueSet": "Datum absolut",
+    "bulkApply": "Anwenden",
+    "status": {
+      "pending": "Offen",
+      "in_progress": "In Arbeit",
+      "completed": "Erledigt",
+      "skipped": "Übersprungen"
+    },
+    "deliverable": {
+      "policy": "Richtlinie",
+      "register": "Register",
+      "evidence": "Beleg",
+      "control": "Kontrolle",
+      "methodology": "Methodik",
+      "presentation": "Präsentation",
+      "decision": "Entscheidung"
+    }
+  },
+  "link": {
+    "title": "Verknüpfungen",
+    "add": "Verknüpfen",
+    "create": "Verknüpfung anlegen",
+    "confirmDelete": "Verknüpfung wirklich entfernen?",
+    "empty": "Keine Verknüpfungen. Verbinde diesen Schritt mit Risiken, Kontrollen, Dokumenten oder anderen Modul-Einträgen.",
+    "dropZoneTitle": "Beleg hier ablegen",
+    "dropZoneHint": "PDF, Office, Bilder bis 50 MB. Wird automatisch im Documents-Modul angelegt + verknüpft + SHA-256 hash für Audit-Trail.",
+    "uploadButton": "Datei wählen",
+    "uploading": "Lade hoch: {name} …",
+    "kindLabel": "Art",
+    "typeLabel": "Beziehung",
+    "labelLabel": "Bezeichnung",
+    "labelPlaceholder": "Name oder Kurzbeschreibung",
+    "urlLabel": "URL",
+    "notesLabel": "Notiz",
+    "suggestionsError": "Vorschläge konnten nicht geladen werden",
+    "kind": {
+      "risk": "Risiko",
+      "control": "Kontrolle",
+      "document": "Dokument",
+      "asset": "Asset",
+      "incident": "Vorfall",
+      "treatment": "Maßnahme",
+      "finding": "Finding",
+      "process": "Prozess",
+      "work_item": "Work Item",
+      "catalog_entry": "Katalog-Eintrag",
+      "url": "Externe URL"
+    },
+    "type": {
+      "related": "verwandt",
+      "mitigates": "mitigiert",
+      "evidences": "belegt",
+      "deliverable": "Deliverable",
+      "reference": "Referenz"
+    }
+  },
+  "approval": {
+    "requestError": "Approval konnte nicht angefragt werden",
+    "approveError": "Approval konnte nicht erteilt werden",
+    "rejectError": "Approval konnte nicht abgelehnt werden"
+  },
+  "gantt": {
+    "title": "Gantt-Diagramm",
+    "description": "Phasen + Schritte über die Zeit. Klick auf einen Balken öffnet den Schritt. Heute-Linie rot, Meilensteine mit ★ markiert."
+  },
+  "timeline": {
+    "title": "Timeline & Meilensteine",
+    "phasesHeading": "Phasen-Plan",
+    "milestonesHeading": "Meilensteine",
+    "noMilestones": "Keine Meilensteine in diesem Programm.",
+    "overallProgress": "Gesamtfortschritt"
+  },
+  "events": {
+    "title": "Aktivitäts-Log",
+    "empty": "Noch keine Ereignisse erfasst."
+  },
+  "msType": {
+    "isms": "ISMS",
+    "bcms": "BCMS",
+    "dpms": "DPMS",
+    "aims": "AIMS",
+    "esg": "ESG",
+    "tcms": "Tax-CMS",
+    "iccs": "Internes Kontrollsystem",
+    "other": "Sonstiges"
+  },
+  "pdcaPhase": {
+    "plan": "Plan",
+    "do": "Do",
+    "check": "Check",
+    "act": "Act",
+    "continuous": "Kontinuierlich"
+  },
+  "status": {
+    "journey": {
+      "planned": "Geplant",
+      "active": "Aktiv",
+      "on_track": "On Track",
+      "at_risk": "Gefährdet",
+      "blocked": "Blockiert",
+      "completed": "Abgeschlossen",
+      "archived": "Archiviert"
+    },
+    "step": {
+      "pending": "Ausstehend",
+      "blocked": "Blockiert",
+      "in_progress": "In Arbeit",
+      "review": "Review",
+      "completed": "Abgeschlossen",
+      "skipped": "Übersprungen",
+      "cancelled": "Abgebrochen"
+    }
+  },
+  "progress": {
+    "label": "Fortschritt",
+    "percent": "{percent} Prozent abgeschlossen",
+    "unknown": "Fortschritt unbekannt"
+  }
+}

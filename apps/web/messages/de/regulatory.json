@@ -1,0 +1,41 @@
+{
+  "title": "Regulatorische Änderungsintelligenz",
+  "description": "KI-gestütztes regulatorisches Monitoring und Auswirkungsanalyse",
+  "manageSources": "Quellen verwalten",
+  "calendar": "Kalender",
+  "activeSources": "Aktive Quellen",
+  "totalChanges": "Änderungen gesamt",
+  "newChanges": "Neue Änderungen",
+  "criticalChanges": "Kritische Änderungen",
+  "pendingAssessments": "Offene Bewertungen",
+  "recentChanges": "Letzte Änderungen",
+  "upcomingDeadlines": "Anstehende Fristen",
+  "sources": {
+    "title": "Regulatorische Quellen",
+    "add": "Quelle hinzufuegen",
+    "active": "Aktiv",
+    "inactive": "Inaktiv",
+    "type": "Typ",
+    "jurisdiction": "Rechtsordnung",
+    "frequency": "Abruffrequenz",
+    "detected": "Erkannte Änderungen"
+  },
+  "changes": {
+    "title": "Regulatorische Änderungen",
+    "effective": "Gültig ab"
+  },
+  "calendar": {
+    "title": "Regulatorischer Kalender",
+    "addEvent": "Ereignis hinzufuegen"
+  },
+  "impact": {
+    "title": "Auswirkungsanalyse",
+    "level": "Auswirkungsstufe",
+    "areas": "Betroffene Bereiche",
+    "actions": "Erforderliche Maßnahmen"
+  },
+  "digest": {
+    "title": "Regulatorischer Digest",
+    "generate": "Digest generieren"
+  }
+}

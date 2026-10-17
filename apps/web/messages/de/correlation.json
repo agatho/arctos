@@ -1,0 +1,18 @@
+{
+  "title": "Vorfallkorrelation",
+  "description": "Erkennen Sie automatisch Zusammenhaenge zwischen Sicherheitsvorfällen",
+  "days": "Tage",
+  "year": "Jahr",
+  "runAnalysis": "Analyse starten",
+  "detectedCorrelations": "Erkannte Korrelationen",
+  "noCorrelations": "Noch keine Korrelationen erkannt",
+  "incidents": "Vorfälle",
+  "detectedPatterns": "Erkannte Muster",
+  "noPatterns": "Keine Muster erkannt",
+  "occurrences": "Vorkommen",
+  "correlationDetail": "Korrelationsdetail",
+  "reasoning": "Begründung",
+  "sharedFactors": "Gemeinsame Faktoren",
+  "correlatedIncidents": "Korrelierte Vorfälle",
+  "notFound": "Korrelation nicht gefunden"
+}

@@ -1,0 +1,136 @@
+{
+  "title": "Enterprise Architecture Management",
+  "dashboard": "EAM Dashboard",
+  "elements": "Architekturelemente",
+  "createElement": "Element erstellen",
+  "relationships": "Beziehungen",
+  "createRelationship": "Beziehung erstellen",
+  "layers": {
+    "business": "Geschäftsschicht",
+    "application": "Anwendungsschicht",
+    "technology": "Technologieschicht"
+  },
+  "types": {
+    "business_capability": "Geschäftsfähigkeit",
+    "business_service": "Geschäftsdienst",
+    "business_function": "Geschäftsfunktion",
+    "application": "Anwendung",
+    "app_service": "Anwendungsdienst",
+    "app_interface": "Anwendungsschnittstelle",
+    "app_component": "Anwendungskomponente",
+    "data_object": "Datenobjekt",
+    "server": "Server",
+    "network": "Netzwerk",
+    "cloud_service": "Cloud-Dienst",
+    "database": "Datenbank",
+    "infrastructure_service": "Infrastrukturdienst"
+  },
+  "relationshipTypes": {
+    "realizes": "Realisiert",
+    "serves": "Bedient",
+    "runs_on": "Laeuft auf",
+    "accesses": "Zugriff auf",
+    "flows_to": "Fliesst zu",
+    "composes": "Besteht aus",
+    "depends_on": "Abhängig von",
+    "deployed_on": "Deployed auf",
+    "uses": "Nutzt"
+  },
+  "capabilities": {
+    "title": "Geschäftsfähigkeiten",
+    "createCapability": "Fähigkeit erstellen",
+    "maturityLevel": "Reifegrad",
+    "strategicImportance": "Strategische Bedeutung",
+    "core": "Kern",
+    "supporting": "Unterstützend",
+    "commodity": "Standard"
+  },
+  "portfolio": {
+    "title": "Anwendungsportfolio",
+    "registerApp": "Anwendung registrieren",
+    "quadrantView": "Quadrantenansicht",
+    "timelineView": "Zeitachsenansicht",
+    "listView": "Listenansicht",
+    "timeClassification": "TIME-Klassifizierung",
+    "tolerate": "Tolerieren",
+    "invest": "Investieren",
+    "migrate": "Migrieren",
+    "eliminate": "Eliminieren",
+    "businessValue": "Geschäftswert",
+    "technicalCondition": "Technischer Zustand",
+    "annualCost": "Jährliche Kosten",
+    "userCount": "Benutzeranzahl",
+    "plannedEol": "Geplantes Lebensende",
+    "approachingEol": "Nahendes Lebensende"
+  },
+  "diagram": {
+    "title": "Architekturdiagramm",
+    "layerFilter": "Schichtfilter",
+    "exportSvg": "Als SVG exportieren",
+    "exportPng": "Als PNG exportieren",
+    "autoLayout": "Automatisches Layout",
+    "resetZoom": "Zoom zurücksetzen"
+  },
+  "spof": {
+    "title": "Single Points of Failure",
+    "detected": "Erkannte SPOFs"
+  },
+  "nis2": {
+    "title": "NIS2-Abhängigkeitskarte",
+    "essentialServices": "Wesentliche Dienste"
+  },
+  "rules": {
+    "title": "Architekturregeln",
+    "createRule": "Regel erstellen",
+    "violations": "Verstoesse",
+    "acknowledge": "Bestätigen",
+    "resolve": "Beheben",
+    "falsePositive": "Falsch-positiv"
+  },
+  "import": {
+    "title": "Import / Export",
+    "archimateImport": "ArchiMate-Import",
+    "archimateExport": "ArchiMate-Export",
+    "csvImport": "CSV-Import",
+    "preview": "Vorschau"
+  },
+  "dataFlows": {
+    "title": "Datenfluesse",
+    "createFlow": "Datenfluss erstellen",
+    "personalData": "Personenbezogene Daten",
+    "crossBorder": "Grenzüberschreitend",
+    "gdprReport": "DSGVO-Bericht",
+    "legalBasis": "Rechtsgrundlage",
+    "safeguard": "Schutznahmnahme",
+    "encryption": "Verschlüsselung"
+  },
+  "techRadar": {
+    "title": "Technologie-Radar",
+    "addTechnology": "Technologie hinzufuegen",
+    "adopt": "Übernehmen",
+    "trial": "Testen",
+    "assess": "Bewerten",
+    "hold": "Halten",
+    "holdWarning": "Technologien im HOLD-Ring mit aktiven Anwendungen"
+  },
+  "changeRequests": {
+    "title": "Änderungsantraege",
+    "createRequest": "Antrag erstellen",
+    "submit": "Einreichen",
+    "vote": "Abstimmen",
+    "approve": "Genehmigen",
+    "reject": "Ablehnen",
+    "defer": "Zurückstellen",
+    "impact": "Auswirkungsanalyse"
+  },
+  "health": {
+    "title": "Architektur-Gesundheit",
+    "overallScore": "Gesamtbewertung",
+    "portfolioAge": "Portfolioalter",
+    "techCurrency": "Technologieaktualitaet",
+    "integrationComplexity": "Integrationskomplexität",
+    "ruleCompliance": "Regelkonformität",
+    "dataFlowCompliance": "Datenfluss-Konformität",
+    "technicalDebt": "Technische Schulden"
+  }
+}

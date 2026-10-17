@@ -1,0 +1,59 @@
+name: Reclaim Docker disk
+description: >-
+  [OP-327] Removes what a CI run leaves in the runner's Docker daemon: this
+  job's per-commit images, every stopped BuildKit builder together with its
+  state volume, containers and anonymous volumes a dead run abandoned, and
+  untagged images. Safe to run while the other lanes are building -- it never
+  touches an object that is in use, and safe on a GitHub-hosted runner, where
+  there is next to nothing to find.
+
+inputs:
+  phase:
+    description: >-
+      `before` collects what earlier runs abandoned; `after` additionally drops
+      the images this job built. Both calls are needed: a job the host kills
+      never reaches its own `after`, so the start of the next job is the only
+      place that reliably runs after a dead run.
+    required: true
+  own-images:
+    description: Newline-separated image tags this job created. Used by `after` only.
+    required: false
+    default: ""
+  stale-after:
+    description: >-
+      Age in hours past which a stopped container or a local per-commit image
+      is treated as abandoned. Must stay comfortably above the longest job that
+      creates one, or this would collect a live run's images: the Build job
+      measured 19m58s on 2026-10-14.
+    required: false
+    default: "3"
+  builder-idle-after:
+    description: >-
+      Hours since a BuildKit builder last stopped, past which it is treated as
+      abandoned rather than kept for its warm cache. OP-306 keeps one builder
+      per lane on purpose, and this sweep also runs in `lint`, which lands on
+      whichever lane is free -- so "stopped" alone would have each run destroy
+      the four other lanes' caches.
+    required: false
+    default: "24"
+
+outputs:
+  builder:
+    description: >-
+      Name of the BuildKit builder this lane keeps (OP-306). Derived by the
+      script, which spares it, so the job that CREATES the builder takes the
+      name from here rather than deriving it a second time.
+    value: ${{ steps.reclaim.outputs.builder }}
+
+runs:
+  using: composite
+  steps:
+    - name: Reclaim Docker disk (${{ inputs.phase }})
+      id: reclaim
+      shell: bash
+      env:
+        PHASE: ${{ inputs.phase }}
+        OWN_IMAGES: ${{ inputs.own-images }}
+        STALE_HOURS: ${{ inputs.stale-after }}
+        BUILDER_IDLE_HOURS: ${{ inputs.builder-idle-after }}
+      run: bash "${{ github.action_path }}/reclaim.sh"

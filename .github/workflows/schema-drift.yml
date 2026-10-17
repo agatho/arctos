@@ -1,0 +1,204 @@
+name: Schema Drift Report (F-18)
+
+# Runs the static audit-rls-coverage tool + a LIVE deep schema comparison.
+#
+# [ARCTOS-FULL-2026-08-31 / WP1 · S09-09]
+# Vorher hielt dieser Workflow ausdruecklich fest, er treffe "purely static"
+# keine laufende Datenbank, und verwies fuer den Tiefenabgleich auf den
+# Produktions-Endpunkt. Der verglich damals aber nur Tabellennamen, sodass die
+# Spalten-, Typ- und RLS-Drift in keiner Umgebung geprueft wurde. Der Workflow
+# baut jetzt zusaetzlich das Schema aus den Migrationen auf und laesst
+# denselben Vergleicher laufen, den auch der Endpunkt benutzt
+# (packages/db/src/schema-drift.ts).
+
+on:
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - "packages/db/**"
+      - "scripts/audit-rls-coverage.mjs"
+
+permissions:
+  contents: read
+
+concurrency:
+  # One in-flight run per workflow per ref. Superseded runs are cancelled on
+  # pull requests only -- a cancelled run leaves NO check run behind, and
+  # deploy/update-all.sh [1c/6] reads the target commit's own check runs and
+  # aborts when it finds no green one. Cancelling a main-branch run would
+  # therefore make that commit undeployable.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # [ARCTOS-FULL-2026-08-31 · OP-142]
+  #
+  # Hier standen ZWEI Jobs: `static-schema-audit` (RLS-Abdeckung) und
+  # `live-schema-drift` (Schemavergleich). Der erste konnte nicht laufen:
+  #
+  #   * er rief `node scripts/audit-rls-coverage.mjs` OHNE vorheriges
+  #     `npm ci` — das Skript importiert `postgres`, also brach es mit
+  #     ERR_MODULE_NOT_FOUND ab (gemessen);
+  #   * und selbst mit Abhaengigkeiten haette er keine Datenbank gehabt: der
+  #     Job hatte keinen `services:`-Block, das Skript faellt ohne
+  #     DATABASE_URL auf `localhost:5432/grc_platform` zurueck und bekommt
+  #     ECONNREFUSED (gemessen).
+  #
+  # Der Folgeschritt „Fail if RLS_MISSING count increased" las danach die
+  # EINGECHECKTE CSV — also einen Stand, den dieser Lauf nie gemessen hatte —
+  # und verglich ihn mit der Baseline 1, obwohl dort seit WP2 eine 0 steht.
+  # Ein Tor, dessen Messschritt immer abbricht und dessen Bewertungsschritt
+  # eine fremde Datei liest, ist kein Tor.
+  #
+  # Beide Jobs sind zu einem zusammengelegt: die RLS-Abdeckung braucht genau
+  # dieselbe Vorbereitung wie der Schemavergleich (Abhaengigkeiten, leere
+  # Datenbank, vollstaendige Migrationssequenz), und getrennt haette der
+  # RLS-Teil sie ein zweites Mal aufbauen muessen.
+  schema-and-rls:
+    name: Schema drift and RLS coverage against a freshly migrated database
+    runs-on: ${{ vars.ARCTOS_RUNNER || 'ubuntu-latest' }}
+    services:
+      postgres:
+        image: timescale/timescaledb-ha:pg16
+        env:
+          POSTGRES_USER: grc
+          POSTGRES_PASSWORD: grc_test_password
+          POSTGRES_DB: grc_drift
+        ports:
+          - 5432
+        options: >-
+          --health-cmd "pg_isready -U grc"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      # [OP-305] The Postgres service container publishes no fixed host port
+      # any more. The runner picks a free one per job, so two jobs can each hold
+      # a database on this machine at the same time -- which is what lets the
+      # jobs of this workflow run side by side instead of one after another.
+      #
+      # `job.services.<id>.ports` is readable from a step only, not from the
+      # job's own `env:` block, so the connection strings are built here. The
+      # exported PGPORT is what the bare `psql -h localhost` calls further down
+      # pick up; without it they would keep going to 5432 and find nothing.
+      - name: Resolve the service endpoints
+        env:
+          PG: ${{ job.services.postgres.ports['5432'] }}
+        run: |
+          set -euo pipefail
+          {
+            echo "PGPORT=$PG"
+            echo "DATABASE_URL=postgresql://grc:grc_test_password@localhost:$PG/grc_drift"
+          } >> "$GITHUB_ENV"
+          echo "postgres on localhost:$PG"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          clean: ${{ runner.environment == 'github-hosted' }}
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: "22"
+          # [OP-308] npm cache: only where $HOME does not survive the job. BOTH
+          # inputs: `package-manager-cache` defaults to TRUE and caches on its own
+          # as soon as package.json names npm, so clearing `cache` alone left the
+          # 1.1 GB restore in place -- measured, 129 s, after the first fix.
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment == 'github-hosted' }}
+
+      - name: Install dependencies
+        uses: ./.github/actions/install-deps
+        with:
+          # This job needs the lifecycle scripts.
+          ignore-scripts: "false"
+
+      - name: Create extensions
+        run: |
+          PGPASSWORD=grc_test_password psql -h localhost -U grc -d grc_drift -v ON_ERROR_STOP=1 -c "
+            CREATE EXTENSION IF NOT EXISTS pgcrypto;
+            CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\";
+            CREATE EXTENSION IF NOT EXISTS vector;
+            CREATE EXTENSION IF NOT EXISTS timescaledb;
+          "
+
+      # [ARCTOS-FULL-2026-08-31 · OP-241] Die ROLLE muss vor den Migrationen
+      # da sein: `0396_rls_log_tables.sql:117` vergibt EXECUTE auf
+      # `app_current_org_scope()` nur `IF EXISTS (… rolname = 'grc_app')`.
+      # Fehlt sie hier, faellt der GRANT still aus — und die Abnahme unten
+      # meldete genau das (Lauf 34340833273, „grc_app darf
+      # app_current_org_scope() NICHT ausfuehren"). Die GRANTS bleiben unten,
+      # nach den Migrationen, weil sie auf die Tabellen wirken.
+      - name: Create grc_app roles (the same path as deploy/production)
+        env:
+          DIRECT_PSQL: "1"
+          PGPASSWORD: grc_test_password
+          PGHOST: localhost
+          PGUSER: grc
+          GRC_APP_PASSWORD: grc_app_dev_password
+          GRC_WORKER_PASSWORD: grc_worker_dev_password
+        run: bash deploy/provision-grc-app.sh --nur-rollen
+
+      - name: Build the schema from the migrations
+        working-directory: packages/db
+        run: npx tsx src/migrate-all.ts
+
+      - name: Compare Drizzle schema against the database
+        working-directory: packages/db
+        run: npx tsx tests/schema-drift-report.ts --fail-on-drift
+
+      - name: grc_app grants + acceptance (the same path as deploy/production)
+        env:
+          DIRECT_PSQL: "1"
+          PGPASSWORD: grc_test_password
+          PGHOST: localhost
+          PGUSER: grc
+          GRC_APP_PASSWORD: grc_app_dev_password
+          GRC_WORKER_PASSWORD: grc_worker_dev_password
+        run: bash deploy/provision-grc-app.sh grc_drift
+
+      - name: Measure RLS coverage
+        run: node scripts/audit-rls-coverage.mjs
+
+      # [ARCTOS-FULL-2026-08-31 · OP-142] Der Vorgaenger zaehlte NUR
+      # `RLS_MISSING` — also „Tabelle ohne RLS". Das ist eine von sechs
+      # Befundarten, die das Werkzeug kennt, und ausgerechnet nicht die, die
+      # S01-07 wieder einschleppen wuerde: eine FOR-ALL-Policy mit
+      # `org_id IS NULL` laesst RLS eingeschaltet und eine Policy stehen. Sie
+      # erscheint als `WEAK_POLICY` mit dem Defekttext
+      # „org_id IS NULL writable (S01-07)" — und lief an einem
+      # RLS_MISSING-Zaehler vorbei.
+      #
+      # Migration 0394 hat die sieben damals vorhandenen Faelle behoben, aber
+      # als EINMAL-Scan: eine spaetere Migration mit derselben Form haette
+      # niemand gemeldet. Dieser Schritt ist der wiederkehrende Scan. Er
+      # zaehlt JEDEN Status ausser OK und PLATFORM_EXEMPT und gibt die
+      # Defekttexte aus, damit die Fehlermeldung sagt, was zu tun ist.
+      #
+      # Gegengeprueft: mit einer kuenstlich angelegten Policy
+      #   CREATE POLICY … ON regulatory_source FOR ALL
+      #     USING (org_id IS NULL OR org_id = <org-GUC>)
+      # meldet der Schritt
+      #   regulatory_source WEAK_POLICY "…: org_id IS NULL writable (S01-07)"
+      # und bricht ab; nach DROP POLICY ist er wieder gruen.
+      - name: No RLS gap, and no weak policy either (S01-07)
+        run: |
+          GAPS=$(awk -F, 'NR>1 && $7 != "OK" && $7 != "PLATFORM_EXEMPT" {n++} END{print n+0}' \
+            docs/security/rls-coverage-report.csv)
+          echo "RLS-Luecken: $GAPS"
+          if [ "$GAPS" -ne 0 ]; then
+            awk -F, 'NR>1 && $7 != "OK" && $7 != "PLATFORM_EXEMPT" {print "  " $7 "  " $1 "  " $8}' \
+              docs/security/rls-coverage-report.csv
+            echo "::error::$GAPS Objekte ohne wirksame RLS oder mit schwacher Policy — siehe Artefakt rls-coverage-report."
+            exit 1
+          fi
+
+      # [OP-343] Last step in this job. It used to stand before the gate
+      # above, and an upload that fails -- a full artifact store is enough --
+      # skipped the gate with it. An upload reports, it does not gate.
+      - name: Upload report as artifact
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: rls-coverage-report
+          path: docs/security/rls-coverage-report.*
+          retention-days: 30

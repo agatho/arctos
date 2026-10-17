@@ -1,0 +1,41 @@
+{
+  "title": "Externe Stakeholder-Portale",
+  "description": "Externe Zugangsportale für Lieferanten, Prüfer und Vorstandsmitglieder konfigurieren und verwalten",
+  "viewSessions": "Sitzungen anzeigen",
+  "noConfigs": "Keine Portal-Konfigurationen gefunden",
+  "active": "Aktiv",
+  "inactive": "Inaktiv",
+  "mfaRequired": "MFA erforderlich",
+  "notFound": "Portal-Konfiguration nicht gefunden",
+  "backToPortals": "Zurück zu Portalen",
+  "settings": "Einstellungen",
+  "sessionTimeout": "Sitzungs-Timeout",
+  "languages": "Sprachen",
+  "detailDescription": "Beschreibung",
+  "yes": "Ja",
+  "no": "Nein",
+  "sessionsTitle": "Portal-Sitzungen",
+  "sessionsDescription": "Aktive und historische externe Zugriffssitzungen",
+  "noSessions": "Keine Sitzungen gefunden",
+  "expiresAt": "Laeuft ab",
+  "types": {
+    "vendor": "Lieferanten-Portal",
+    "auditor": "Prüfer-Portal",
+    "board_member": "Vorstands-Portal",
+    "whistleblower": "Hinweisgeber-Portal",
+    "custom": "Benutzerdefiniertes Portal"
+  },
+  "branding": {
+    "title": "Benutzerdefiniertes Branding",
+    "primaryColor": "Primärfarbe",
+    "secondaryColor": "Sekundärfarbe",
+    "fontFamily": "Schriftart"
+  },
+  "questionnaire": {
+    "title": "Fragebogen-Antworten",
+    "submitted": "Eingereicht",
+    "inProgress": "In Bearbeitung",
+    "accepted": "Angenommen",
+    "rejected": "Abgelehnt"
+  }
+}

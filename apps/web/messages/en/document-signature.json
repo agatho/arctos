@@ -1,0 +1,89 @@
+{
+  "tabTitle": "Signatures",
+  "signedBadge": "Signed",
+  "sequentialBadge": "Sequential",
+  "description": "Request and track electronic signatures for this document.",
+  "empty": "No signature requests for this document yet.",
+  "requestedAt": "Requested",
+  "dueDate": "Due date",
+  "you": "you",
+  "requestStatus": {
+    "pending": "Pending",
+    "completed": "Completed",
+    "declined": "Declined",
+    "cancelled": "Cancelled",
+    "invalidated": "Invalidated — file changed after the request"
+  },
+  "requestDialog": {
+    "trigger": "Request signature",
+    "title": "Request signatures",
+    "signers": "Signers (in order)",
+    "addSigner": "Add signer …",
+    "noSigners": "No signers selected yet.",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "remove": "Remove",
+    "sequential": "Enforce order",
+    "sequentialHint": "Signers must sign one after another in the defined order.",
+    "message": "Message to signers",
+    "messagePlaceholder": "Optional message, e.g. context or instructions …",
+    "dueDate": "Due date (optional)",
+    "cancel": "Cancel",
+    "submit": "Send request"
+  },
+  "signerStatus": {
+    "signedAt": "Signed on {date}",
+    "declineReason": "Decline reason",
+    "upNext": "Signature pending — up next"
+  },
+  "signArea": {
+    "title": "Your signature is requested",
+    "legalNotice": "By clicking \"Sign\" you provide a simple electronic signature as defined in Art. 3 no. 10 eIDAS; its legal effect follows Art. 25(1) eIDAS. This is not a qualified signature (QES). Timestamp, IP address, user agent and a cryptographic hash of the file are captured, included in the signature hash chain and written to the chained audit trail. Where an external time-stamping authority is reachable, the time is additionally attested under RFC 3161; otherwise it comes from the server clock — the certificate states which."
+  },
+  "signConfirm": {
+    "title": "Sign document electronically?",
+    "body": "You are signing the signature request \"{title}\". This action cannot be undone.",
+    "cancel": "Cancel",
+    "confirm": "Sign now"
+  },
+  "declineDialog": {
+    "title": "Decline signature",
+    "reason": "Reason",
+    "reasonPlaceholder": "Why are you declining the signature? (required)",
+    "cancel": "Cancel",
+    "confirm": "Decline"
+  },
+  "actions": {
+    "sign": "Sign",
+    "decline": "Decline",
+    "cancel": "Cancel request",
+    "verify": "Verify",
+    "certificate": "Certificate (PDF)"
+  },
+  "verify": {
+    "valid": "Signature valid — chain complete, file re-hashed and unchanged",
+    "invalid": "Verification failed",
+    "chainValid": "Hash chain intact",
+    "chainBroken": "Hash chain broken at link {index}",
+    "fileUnchanged": "File unchanged (bytes re-hashed from object storage)",
+    "fileChanged": "File was modified after the request",
+    "fileUnverifiable": "File not verifiable — the stored object could not be read",
+    "chainIncomplete": "Chain incomplete — links are missing from the end of the ceremony",
+    "timestampMissing": "No external timestamp — the time comes from the server clock",
+    "ipSelfReported": "IP address is a client self-declaration",
+    "creatorIsSigner": "Requester and signer are the same person"
+  },
+  "toasts": {
+    "requestCreated": "Signature request created",
+    "signed": "Document signed",
+    "declined": "Signature declined",
+    "cancelled": "Signature request cancelled",
+    "verifyError": "Verification failed",
+    "error": "Action failed"
+  },
+  "myPending": {
+    "title": "My pending signatures",
+    "empty": "No pending signatures",
+    "waitingForTurn": "Waiting for earlier signers"
+  }
+}

@@ -1,0 +1,66 @@
+# Enforce LF line-endings for files that must run on Linux (Docker images,
+# Hetzner VM). Windows devs may have autocrlf=true globally; that converts
+# LF → CRLF on checkout and causes `git pull` to refuse merges on the
+# Linux side because it sees "local changes" that are really just EOLs.
+#
+# Whitelist approach: text files without an explicit rule fall back to
+# Git's defaults (auto-detect, preserve what's in the blob). Only the
+# files that are executed by a Linux shell are pinned to LF.
+
+*.sh            text eol=lf
+*.bash          text eol=lf
+*.zsh           text eol=lf
+Dockerfile      text eol=lf
+Dockerfile.*    text eol=lf
+.dockerignore   text eol=lf
+
+# SQL migrations are consumed by psql inside containers. CRLF in a SQL
+# file doesn't usually break psql, but keeping them LF avoids subtle
+# dollar-quoted-string issues and diff noise.
+*.sql           text eol=lf
+
+# YAML/JSON config read by docker compose / CI — also Linux.
+*.yml           text eol=lf
+*.yaml          text eol=lf
+
+# Binary files — do not touch.
+*.png           binary
+*.jpg           binary
+*.jpeg          binary
+*.gif           binary
+*.pdf           binary
+*.ico           binary
+*.woff          binary
+*.woff2         binary
+*.ttf           binary
+*.otf           binary
+*.zip           binary
+*.gz            binary
+*.dump          binary
+
+# Source files — pinned to LF after a concrete failure, not on principle.
+#
+# With core.autocrlf=true (common on Windows) these landed on disk as CRLF
+# while the blobs stayed LF. Several drift-detecting tests read their own
+# sources with readFileSync and match against literal "\n" or a bounded
+# [\s\S]{0,N} gap; the extra \r pushed those matches past their budget.
+# Measured 2026-09-17: three suites failed on Windows and passed on CI for
+# exactly this reason — including theme-contrast, which crashed in setup and
+# had therefore been running ZERO WCAG contrast checks locally. The tests
+# were right and the checkout was wrong.
+#
+# The whitelist above stopped at files executed by a Linux shell. The tests
+# showed the rule has to cover anything a test may read as text.
+*.ts            text eol=lf
+*.tsx           text eol=lf
+*.js            text eol=lf
+*.jsx           text eol=lf
+*.mjs           text eol=lf
+*.cjs           text eol=lf
+*.css           text eol=lf
+*.json          text eol=lf
+*.md            text eol=lf
+
+# Windows batch files genuinely need CRLF — cmd.exe mis-parses LF-only files.
+*.bat           text eol=crlf
+*.cmd           text eol=crlf

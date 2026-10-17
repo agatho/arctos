@@ -1,0 +1,57 @@
+# gitleaks — Fundstellen der VERGANGENHEIT, bewertet
+#
+# [ARCTOS-FULL-2026-08-31 · Welle 8g]
+#
+# In .gitleaks.toml steht die Begruendung, warum dort nach PFAD ausgenommen
+# wird und nicht nach Fingerabdruck. Hier gilt das Gegenteil, und der
+# Unterschied ist der Grund:
+#
+# gitleaks scannt im PR die COMMIT-SPANNE, nicht den Arbeitsbaum. Der Testwert
+# in `portal-auth.test.ts:110` ist am 2026-09-09 geaendert worden — er hat
+# keine hohe Entropie mehr, und ein Scan des Arbeitsbaums meldet ihn nicht.
+# Der Commit 39ca631 von 2026-09-01 enthaelt aber weiter den alten Wert, und
+# er liegt in der Spanne. Aendern laesst sich das nur durch Umschreiben der
+# Historie.
+#
+# Fuer einen Fund in einem ABGESCHLOSSENEN Commit ist der Fingerabdruck das
+# richtige Mittel und der Pfad das falsche: er nennt genau einen Commit, eine
+# Datei, eine Regel und eine Zeile — und er faellt in die SICHERE Richtung.
+# Wird die Historie doch einmal umgeschrieben, zeigt er ins Leere, und der
+# Fund erscheint wieder, statt still gedeckt zu bleiben.
+#
+# Bewertung: `process.env.IP_PSEUDONYM_KEY = "test-pseudonym-key-0123456789"`.
+# Ein Testwert, mit dem die Suite einen HMAC rechnet; er hat nie etwas
+# geschuetzt. Entropie 4,32 — deshalb `generic-api-key`.
+39ca631007628c04c4a3279ab6074b0890ba2ffc:apps/web/src/__tests__/lib/portal-auth.test.ts:generic-api-key:110
+
+# [OP-274 - mail foundation, 2026-09-17]
+#
+# Same mechanism as the entry above, and the same reasoning applies: the
+# working tree is already clean, but the commit that introduced the value sits
+# inside the pull request's commit range, and only a history rewrite could
+# change that.
+#
+# Assessment: the `SECRET` constant in the Resend webhook test, a `whsec_`
+# prefix followed by base64 whose payload decodes to the ASCII sentence
+# "test-secret-key-for-resend-webhook". It is a fixture the suite signs an
+# HMAC with - never a credential of any provider or environment. Entropy 4.79
+# is what `generic-api-key` reacts to; base64 of any plain sentence scores
+# about that. The value itself is deliberately NOT repeated here, because this
+# file is scanned like any other and quoting it would create the very finding
+# the line below waives. The current test uses a trivial value instead
+# (commit da05edd15), so the finding exists in history only.
+46018b136b6649c3427790a32639eb678c230806:apps/web/src/__tests__/api/resend-webhook.test.ts:generic-api-key:28
+
+# [OP-287] Assessment: a password fixture in the change-password route test.
+# `generic-api-key` reacted to a hyphenated four-word passphrase with a
+# trailing digit - high enough entropy for the rule, and never a credential of
+# anything. The file's own convention is low-entropy descriptive fixtures
+# ("new-and-long-enough", "old-but-long-enough"); this one broke that
+# convention for no reason, and HEAD now matches it again (commit 1628c35db).
+#
+# The value is deliberately not repeated here, for the same reason as the
+# entry above: this file is scanned like any other. The finding exists in
+# history only, which is why it needs a fingerprint rather than a fix - and
+# why gitleaks scanning commits rather than the working tree is the right
+# design, even though it means a cleaned-up string still has to be waived.
+9bc4d35669477307c806dbc413a80fd308d2be9b:apps/web/src/__tests__/api/change-password.test.ts:generic-api-key:160

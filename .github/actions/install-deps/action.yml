@@ -1,0 +1,108 @@
+name: Install dependencies
+description: >
+  Bring the workspace to a clean state and install the dependency tree only
+  when package-lock.json has moved since that tree was built.
+
+# [OP-319] Why this action exists.
+#
+# Measured on the workstation runners while CI was running, from the kernel's
+# own pressure-stall counters:
+#
+#   io      some avg10=44.17  full avg10=44.03
+#   cpu     some avg10=0.50   full avg10=0.00
+#   memory  some avg10=0.00   full avg10=0.00
+#
+# Memory pressure was exactly zero and CPU pressure half a percent, while
+# every task in the distro was blocked on disk for 44 % of the window. Five
+# runner work trees share one ext4.vhdx -- and so does /var/lib/docker, which
+# the service containers write to -- so the five lanes were not competing for
+# RAM, as three separate diagnoses of mine had assumed. They were competing
+# for IOPS.
+#
+# The cost is `npm ci`. It deletes the dependency tree and re-extracts about a
+# gigabyte of small files, into FIFTEEN directories (the root plus one per
+# workspace package), and it ran in every one of the 19 jobs. What made it
+# unavoidable was `actions/checkout`, whose `clean: true` runs `git clean
+# -ffdx`: node_modules is gitignored, so -x deletes all fifteen trees before
+# the job starts. Exactly the same mechanism deleted .tsbuildinfo and cost
+# 814 s per typecheck until OP-307 moved it out of the workspace.
+#
+# The symptoms this explains, which had been read as memory exhaustion:
+#   * `ETXTBSY` from npm on node_modules/esbuild/bin/esbuild -- a write/exec
+#     race that only opens up when the write is slow.
+#   * "The self-hosted runner lost communication with the server", on the
+#     heavy jobs only. The listener cannot write its own heartbeat inside the
+#     timeout from behind a gigabyte of queued writes. GitHub's wording names
+#     CPU, memory AND network, which is what made this hard to see.
+#   * Light jobs (gitleaks, migration policy, namespace parity) passing every
+#     run: they barely touch the disk.
+#
+# So checkout is told not to clean on a self-hosted runner, and the cleaning
+# happens here instead with node_modules excluded. No stale build output
+# survives a job -- which is the property `clean: true` was there for -- and
+# the tree is reinstalled only when the lockfile hash stops matching the
+# stamp inside it. After a lockfile change the first job on each runner still
+# pays for a full install; every job after it does not.
+
+inputs:
+  ignore-scripts:
+    description: >
+      Pass --ignore-scripts to npm ci. True by default and identical to what
+      the Dockerfile does: lifecycle scripts of the whole tree are not run,
+      and the two packages of the production tree that genuinely need to
+      compile are rebuilt explicitly (S08-09/S08-19). Set to "false" only for
+      a job that needs the scripts.
+    required: false
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - name: Clean the workspace, keeping the dependency tree
+      shell: bash
+      run: |
+        set -euo pipefail
+        if [ "${RUNNER_ENVIRONMENT:-}" = "github-hosted" ]; then
+          # $HOME and the workspace are new on every github-hosted job, so
+          # checkout's own clean is both correct and free. Nothing to do.
+          echo "github-hosted runner: checkout already cleaned the workspace"
+          exit 0
+        fi
+        # The same two commands actions/checkout runs for `clean: true`, with
+        # node_modules excluded. `-e` takes a gitignore-style pattern, so this
+        # spares the root tree and all fourteen workspace trees at once.
+        git reset --hard
+        git clean -ffdx -e node_modules
+
+    - name: Install dependencies if the lockfile moved
+      shell: bash
+      env:
+        ARCTOS_IGNORE_SCRIPTS: ${{ inputs.ignore-scripts }}
+      run: |
+        set -euo pipefail
+        # The stamp carries the install MODE as well as the lockfile hash: a
+        # tree built with --ignore-scripts is not interchangeable with one
+        # built without, and a stamp that ignored the difference would hand a
+        # job the wrong tree and look like a cache hit while doing it.
+        STAMP_VALUE="$(sha256sum package-lock.json | cut -d' ' -f1)-ignore_scripts=${ARCTOS_IGNORE_SCRIPTS}"
+        STAMP=node_modules/.arctos-install-stamp
+
+        if [ -f "$STAMP" ] && [ "$(cat "$STAMP")" = "$STAMP_VALUE" ]; then
+          echo "node_modules was built from this package-lock.json; skipping npm ci"
+          exit 0
+        fi
+
+        # Remove the stamp BEFORE installing, not after. If npm ci dies
+        # half-way -- which is how the ETXTBSY failures presented -- a stamp
+        # left in place would tell the next job that a half-written tree is
+        # complete, and that job would fail somewhere far less obvious.
+        rm -f "$STAMP"
+
+        if [ "$ARCTOS_IGNORE_SCRIPTS" = "true" ]; then
+          npm ci --ignore-scripts
+          npm rebuild @parcel/watcher @swc/core --foreground-scripts 2>/dev/null || true
+        else
+          npm ci
+        fi
+
+        printf '%s\n' "$STAMP_VALUE" > "$STAMP"

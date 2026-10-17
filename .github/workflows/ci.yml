@@ -1,0 +1,2494 @@
+# ============================================================================
+# ARCTOS GRC Platform — CI Pipeline
+# Trigger: Push on main/develop, Pull Requests
+# Jobs: Lint → Unit Tests → Integration Tests → DB Integrity → Build → Security
+# ============================================================================
+
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  # [OP-295] On-demand trigger. `runs-on` is resolved when a run is CREATED, so
+  # re-running an old attempt replays the labels that attempt resolved and can
+  # never pick up a changed `ARCTOS_RUNNER`. Only a new run honours the
+  # variable, and without this trigger the only way to create one on a branch
+  # was an otherwise pointless commit.
+  workflow_dispatch:
+
+concurrency:
+  # [OP-294] Cancel on pull requests only. This used to be an unconditional
+  # `true`, which let a second main-branch push cancel the first push's run --
+  # and a cancelled run leaves NO check run behind. deploy/update-all.sh
+  # [1c/6] reads the TARGET COMMIT's own check runs and aborts when none is
+  # green, so an unconditional cancel could silently make a main commit
+  # undeployable.
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: "22"
+  # [OP-307] VITEST_MAX_WORKERS stood here, workflow-wide, for exactly one run.
+  # It belongs on the Unit Tests step and nowhere else: an env var beats the
+  # config file, and `packages/db/vitest.integration.config.ts` sets
+  # `pool: "forks"`, `fileParallelism: false` and `singleFork: true` on purpose,
+  # because those suites share one database. Setting it here overrode that
+  # isolation and turned a green Integration Tests job red -- four files, with
+  # `already tombstoned in this instant` naming the race outright. The bound is
+  # now where it was measured.
+  #
+  # Dummy values so Next.js build doesn't fail on missing env
+  AUTH_SECRET: ci-build-placeholder
+  AUTH_TRUST_HOST: "true"
+  # [ARCTOS-FULL-2026-08-31 / WP10 · S08-09]
+  # TURBO_TOKEN stand hier workflow-weit und war damit jedem Schritt
+  # zugaenglich — auch `npm ci`, das per Design fremden Code ausfuehrt. Ein
+  # kompromittiertes Paket haette den Token im `postinstall` gelesen und
+  # exfiltriert; wer in den Turbo-Remote-Cache schreiben kann, vergiftet die
+  # Build-Artefakte aller nachfolgenden Laeufe und damit die produzierten
+  # Images. Der Token wird jetzt NUR noch auf den Schritten gesetzt, die
+  # turbo tatsaechlich aufrufen (`npx turbo test`). TURBO_TEAM ist keine
+  # Geheimnis-Variable und darf bleiben.
+  TURBO_TEAM: ${{ vars.TURBO_TEAM }}
+
+permissions:
+  contents: read
+
+jobs:
+  # ────────────────────────────────────────────────
+  # 1. Lint, type-check, format
+  # ────────────────────────────────────────────────
+  lint:
+    # [OP-242] Der Typecheck ist seit dieser Welle der Job `typecheck`.
+    name: Lint & ratchets
+    runs-on: ${{ vars.ARCTOS_RUNNER || 'ubuntu-latest' }}
+    # [OP-309] A timeout is a guard against a hang, not a performance budget.
+    # These were calibrated when this machine ran ONE job at a time. With five
+    # lanes sharing 32 cores every step is slower, and `lint` -- 4.9 min when it
+    # had the machine to itself -- came in at 10m01s and 10m17s against a 10
+    # minute guard. GitHub reports that as `cancelled`, not `failure`, with
+    # every one of the 21 gates green and `Complete job -> success` in the log;
+    # it took reading the annotation to see it at all. One of those two
+    # cancellations is why `main` was red right after the merge.
+    #
+    # The new values sit at roughly twice the slowest run measured today, so a
+    # real hang still fails in reasonable time. OP-308 gives about 2.5 min of
+    # that back on every job.
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          clean: ${{ runner.environment == 'github-hosted' }}
+
+      # [OP-327] The Build job reclaims around itself, but it does not always
+      # run: when an earlier gate fails, `Build` is SKIPPED, and a PR that
+      # fails is exactly the one that gets pushed and re-run all night. Every
+      # one of those runs leaves its `services:` containers and their anonymous
+      # data volumes behind when the host kills the VM -- three of them, 565 MB,
+      # were still on disk on 2026-10-14.
+      #
+      # `lint` is the gate the rest of the workflow depends on, so it is the
+      # one job that always runs. The sweep is daemon-wide and costs seconds,
+      # and it spares this lane's builder, so running it here takes nothing
+      # away from the Build job that may follow.
+      - name: Reclaim Docker disk from earlier runs (OP-327)
+        uses: ./.github/actions/docker-reclaim
+        with:
+          phase: before
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          # [OP-308] `cache: npm` is for a runner that starts empty. This one
+          # does not. Measured in run 37973536242: the action reported a cache
+          # HIT and then downloaded **1 095 260 273 bytes** of npm cache from
+          # GitHub's cache service at ~13 MB/s, about 85 s plus extraction, to
+          # overwrite a `~/.npm` that is 1.3 GB, already on local disk, shared
+          # by every lane and warm from the previous job. Across the eight jobs
+          # of this workflow that was the better part of a quarter of an hour
+          # spent fetching what was already there, every run.
+          #
+          # `npm ci` keeps using the local cache either way -- "Install
+          # dependencies" took 40 s in the same job. On a github-hosted runner
+          # $HOME is new each time, so the download earns its keep and the
+          # input stays.
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment == 'github-hosted' }}
+
+      # [OP-319] The --ignore-scripts rule of S08-09/S08-19 and the two
+      # explicit rebuilds now live in .github/actions/install-deps, together
+      # with the reason the install is skipped when the lockfile has not moved.
+      - name: Install dependencies
+        uses: ./.github/actions/install-deps
+
+      # Bleibt als schnelle, unabhaengige Messung stehen: dieser Schritt faellt
+      # bei jedem ESLint-ERROR in apps/web, ohne dass eine Baselinedatei
+      # gelesen wird. Die Ratsche darunter deckelt zusaetzlich die WARNUNGEN
+      # (die hier nicht failen) und meldet jede neue Regelklasse.
+      - name: ESLint (apps/web)
+        working-directory: apps/web
+        run: npx eslint . --no-error-on-unmatched-pattern
+
+      # [WP10 · S13-17] Bis zum Audit lief ESLint in genau EINEM von zwoelf
+      # Workspaces. `apps/worker` (132 Dateien) und alle zehn Packages waren
+      # ungelintet, weil sie kein `lint`-Skript hatten und `turbo lint`
+      # Workspaces ohne Task stillschweigend ueberspringt. Alle zwoelf haben
+      # jetzt ein `lint`-Skript; die elf Nicht-Web-Workspaces laufen gegen
+      # eslint.config.mjs im Repo-Root. Der Altbestand (253 ungenutzte
+      # Bindungen, 121 console.*, 33 any) ist in .eslint-ratchet.json
+      # eingefroren statt per `off` unsichtbar gemacht — die Zahlen duerfen
+      # nur sinken, jede NEUE Regelverletzung failt.
+      #
+      # [Welle 4b-5 · OP-173] Seit Welle 4b-5 zaehlt die Ratsche auch
+      # `apps/web` — den groessten Workspace (2.277 Dateien), dessen Bestand
+      # als einziger nicht gedeckelt war. Sie misst dafuer in ZWEI Laeufen mit
+      # je eigenem Arbeitsverzeichnis, weil ESLint seine Flat Config vom
+      # Arbeitsverzeichnis aus sucht: aus der Wurzel gelintet fiele `apps/web`
+      # unter die Wurzelkonfiguration, und die ignoriert es ausdruecklich —
+      # herausgekommen waere die Zahl 0, und zwar eine falsche. Die beiden
+      # Zahlenwerke bleiben getrennt, damit ein Rueckgang im einen keinen
+      # Anstieg im anderen deckt.
+      #
+      # Gegengeprueft am 2026-09-03 in sechs Lagen, jede rot: ein neuer Befund
+      # in apps/web; ein Befund unter einer Regel, die es NUR in
+      # apps/web/eslint.config.mjs gibt (Nachweis, dass wirklich die strengere
+      # Konfiguration greift — die Wurzelkonfiguration meldet fuer denselben
+      # Code nichts); ein zusaetzlicher Befund im Bereich root; das Entfernen
+      # von apps/web aus SCOPES; eine Baseline im alten, bereichslosen Format;
+      # ein `--update`, das eine Zahl ohne `--reason` anhebt. Siehe
+      # docs/UMSETZUNG-WELLE-4B-5.md §1.
+      - name: ESLint ratchet (all twelve workspaces, OP-173)
+        run: node scripts/lint-ratchet.mjs
+
+      # [OP-224] `packages/email/src/messages/` lets a mail body resolve in
+      # the recipient's language at read time instead of the writer's
+      # language at write time. Migrating all ~45 cron call sites onto it is
+      # out of scope for the task that introduced the mechanism, so this is a
+      # ratchet: the count of call sites still on the stored-string fallback
+      # may fall, never rise. Counts only calls whose templateKey resolves to
+      # a GENERIC template key — a dedicated key never reads bodyKey, so
+      # counting it would put an unreachable floor under the ratchet.
+      # Measured 2026-09-16 at 40.
+      - name: Mail body-key ratchet (OP-224)
+        run: node scripts/audit-mail-body-keys.mjs --max 40
+
+      # [ARCTOS-FULL-2026-08-31 · OP-074/OP-075] Die vierte Ratsche.
+      #
+      # `scripts/audit-dead-exports.mjs` gab es seit langem, aber kein Tor rief
+      # es auf: die Zahl konnte beliebig wachsen, und sie tat es — der
+      # eingecheckte Report nannte 1.991 tote Exporte in 322 Dateien, gemessen
+      # waren 2.765 in 470. Beides faellt hier jetzt auf, weil `--check` beides
+      # prueft: die Ratsche (gesamt UND je Datei) und die Frische des
+      # eingecheckten Reports.
+      #
+      # Gegengeprueft am 2026-09-03, fuenf kuenstliche Verletzungen, jede
+      # rot: ein zusaetzlicher toter Export in einer Bestandsdatei; eine neue
+      # Datei mit toten Exporten; ein Report mit veralteter Kennzahl (genau
+      # die Zahlen aus OP-074); ein Report ohne lesbare Kennzahl-Zeile;
+      # fehlende Baseline. Siehe docs/UMSETZUNG-WELLE-4C.md §3.
+      - name: Dead-exports ratchet (OP-075) and report freshness (OP-074)
+        run: node scripts/audit-dead-exports.mjs --check
+
+      # [ARCTOS-FULL-2026-08-31 · Welle 4c] `--ignore-path` ERSETZT die
+      # Vorgabeliste, es ergaenzt sie nicht. Mit nur `.gitignore` wurde
+      # `.prettierignore` in diesem Schritt nie gelesen — also genau die
+      # Datei, die OP-141 angelegt hat, um zu sagen, welche ERZEUGTEN Dateien
+      # vom Format-Tor ausgenommen sind (`docs/openapi.yaml`,
+      # `.eslint-ratchet.json`, die BPMN-Renderausgabe). Wirkung: der Schritt
+      # war am 2026-09-03 gegen den unveraenderten Stand rot —
+      # `.eslint-ratchet.json` und
+      # `apps/web/src/app/api/v1/compliance/coverage/route.ts` —, waehrend
+      # `npm run format` lokal gruen meldete, weil es ohne `--ignore-path`
+      # laeuft und `.prettierignore` damit greift. Zwei Massstaebe fuer
+      # dieselbe Frage; der ausschlaggebende war der falsche.
+      #
+      # Beide Listen werden jetzt uebergeben. Nachgemessen: mit beiden faellt
+      # der Schritt auf dem unveraenderten Stand nicht mehr aus, und ein
+      # unformatiertes, NICHT ignoriertes .ts bringt ihn weiterhin zu Fall.
+      - name: Prettier (format check)
+        run: |
+          npx prettier --check "**/*.{ts,tsx,js,json,md}" \
+            --ignore-path .gitignore --ignore-path .prettierignore
+
+      # [WP10 · S08-05/S08-08] Die Zusage "pin all GitHub Actions by commit
+      # SHA" stand als Kommentar in coverage.yml, waehrend 42 von 50 Refs an
+      # beweglichen Tags hingen — darunter aquasecurity/trivy-action@master
+      # in einem Job mit `packages: write`. Sie ist jetzt geprueft.
+      - name: All GitHub Actions pinned by commit SHA
+        run: node scripts/check-action-pinning.mjs
+
+      # [WP10 · S13-28] `.env.example` deckte 49 tatsaechlich gelesene
+      # Variablen nicht ab, und die einzige, die RLS aktiviert
+      # (APP_DATABASE_URL), war auskommentiert ausgeliefert.
+      - name: .env.example covers every variable the code reads
+        run: node scripts/check-env-example.mjs
+
+      # [OP-290] The middleware runs in the edge runtime, which has no Node
+      # built-ins. It imported `authConfig` from the `@grc/auth` INDEX, and
+      # the index re-exports Node-only modules on purpose -- OP-284 added
+      # `account-token`, which imports `node:crypto` at top level. The
+      # middleware then threw on module evaluation, and a middleware that
+      # throws there answers EVERY matched request with a 500: the whole
+      # application was down in any production build. Dev was quiet (`next
+      # dev` evaluates middleware in Node), `next build` was green (it
+      # compiles the edge bundle without evaluating it), and the E2E job
+      # reported it as "Start web server failed" -- so all three signals said
+      # something other than what was true. This gate decides the property
+      # statically, with no build and no server.
+      - name: No Node built-in is reachable from an edge entry point
+        run: node scripts/check-edge-safety.mjs
+
+      # [OP-066] Zweimal ist eine Tor-Eingabe durch .gitignore aus dem
+      # Repository gefallen (C-15: drei API-Routen; OP-066: die
+      # Coverage-Ratsche, wodurch der Coverage-Workflow dauerhaft rot war).
+      # Dieser Schritt prueft, dass jede Datei, die ein Tor als eingecheckten
+      # Stand liest, auch wirklich eingecheckt ist.
+      - name: Every gate input is present in the repository
+        run: node scripts/check-gate-inputs.mjs
+
+      # [ARCTOS-FULL-2026-08-31 · Welle 8f] Welle 8b hat OP-218 und OP-219 im
+      # Protokoll und im Quelltext vergeben, aber nicht ins Register
+      # eingetragen. Der naechste Schreiber — ich — hat dieselben zwei Nummern
+      # an zwei ANDERE Punkte vergeben. Danach sagte der Kommentar in
+      # `hooks/use-module-config.tsx` etwas anderes ueber OP-218 als das
+      # Register, und beides klang richtig.
+      #
+      # Geprueft wird deshalb beides: keine Nummer zweimal in derselben
+      # Tabelle, und keine Nummer im Code, die das Register nicht kennt.
+      # Beide Richtungen gegengeprueft (siehe docs/UMSETZUNG-WELLE-8F.md).
+      - name: OP numbers are unique and known to the register
+        run: node scripts/check-op-numbers.mjs
+
+      # [ARCTOS-FULL-2026-08-31 · Welle 8h] Die Frage „welche Punkte sind
+      # offen?" war bisher nur ueber die Reihenfolge der Nachtraege zu
+      # beantworten — und die Reihenfolge gilt nicht durchgehend (ein
+      # Nachtrag vom 2026-09-03 steht ueber welchen vom 2026-09-09). Zweimal
+      # an einem Tag kam so eine falsche Liste heraus. `op-index.mjs` leitet
+      # den Stand je Nummer ab und haelt fest, dass der eingecheckte Index
+      # zum Register passt.
+      - name: The OP index matches the register
+        run: node scripts/op-index.mjs
+
+      # [OP-317] How many tables does the product read that no seed ever
+      # writes? A tester who opens such a surface sees an empty mask and
+      # concludes the feature is empty -- and for them it is. The data set has
+      # fallen behind the feature set before, which is why this is a ratchet
+      # and not a one-off inventory: the number may fall, never rise. The
+      # script explains its three sets and carries the exemptions, each with a
+      # reason. Both directions checked: green at 307, red at 306.
+      - name: Demo-data coverage ratchet
+        run: node scripts/audit-demo-coverage.mjs --max-empty 307
+
+      # [ARCTOS-FULL-2026-08-31 · Welle 8g] Ein Job, der nichts installiert,
+      # aber ein Skript aufruft, das ein Paket importiert, stirbt an
+      # `ERR_MODULE_NOT_FOUND` — und hat dann NICHTS geprueft, waehrend die
+      # Schritte darunter gar nicht erst laufen. Zwei Fundstellen, beide
+      # unbemerkt: der i18n-Parity-Job seit Welle 8c, und der WOECHENTLICHE
+      # Volllauf des Geheimnis-Scanners seit `dcded077` (2026-09-05).
+      # Beide gegengeprueft.
+      - name: Every workflow script runs in its own job
+        run: node scripts/check-workflow-script-deps.mjs
+
+      # [ARCTOS-FULL-2026-08-31 · Welle 8i] Ein doppelter `env:`-Schluessel in
+      # diesem Job hat den GESAMTEN CI-Workflow drei Commits lang nicht
+      # starten lassen — GitHub meldet dann nur "This run likely failed
+      # because of a workflow file issue", und die PR-Uebersicht sieht wegen
+      # der uebrigen Workflows trotzdem teilweise gruen aus. Geprueft hatte
+      # ich es mit `yaml.safe_load`, und der nimmt doppelte Schluessel
+      # stillschweigend hin: die Pruefung konnte den Fehler nicht finden.
+      - name: The workflow files are well-formed
+        run: node scripts/check-workflow-yaml.mjs
+
+      # [ARCTOS-FULL-2026-08-31 · OP-241] Vier gleiche Faelle in zwei Dateien:
+      # Rolle nach der Migration angelegt, Grants auf eine leere Datenbank.
+      # Die Antwort auf eine Klasse ist eine Pruefung.
+      - name: Roles before the migrations, grants after
+        run: node scripts/check-provision-order.mjs
+
+      # [ARCTOS-FULL-2026-08-31 · OP-253] Drei apt-Stellen in zwei Dateien —
+      # eine Klasse. Die Antwort ist eine Pruefung.
+      - name: No apt access without third-party sources disabled
+        run: node scripts/check-apt-sources.mjs
+
+      # [ARCTOS-FULL-2026-08-31 · OP-267] Six migrations created login-capable
+      # accounts — unconditionally, on every database, past all three demo-seed
+      # switches. Six cases are a class.
+      - name: No login-capable accounts from migrations
+        run: node scripts/check-migration-credentials.mjs
+
+      # [ARCTOS-FULL-2026-08-31 · OP-259/260] Was der eine Dienst schreibt und
+      # der andere liest, muss auf demselben Volume liegen — und die
+      # Compose-Dateien werden dabei streng geladen, also mit Fehler bei
+      # doppeltem Schluessel.
+      - name: Shared paths and well-formed Compose files
+        run: node scripts/check-compose-shared-paths.mjs
+
+  # ────────────────────────────────────────────────
+  # 1b. Type check — eigener Job
+  # ────────────────────────────────────────────────
+  #
+  # [ARCTOS-FULL-2026-08-31 · OP-242] Diese drei Schritte standen im Job
+  # `lint`, hinter ESLint, Ratsche und Prettier. Zusammen brauchte der Job
+  # zwischen 9m09s und 10m14s bei einem Budget von 10 Minuten — sein Ergebnis
+  # hing damit an der Tagesform des Runners, nicht am Code:
+  #
+  #   34329853763  ✓ 9m09s
+  #   34327735425  ✗ 10m12s  „exceeded the maximum execution time of 10m0s"
+  #   34341489367  ✗ 10m14s  abgebrochen im letzten der drei tsc-Schritte
+  #
+  # Ein Tor, das bei unveraendertem Code mal gruen und mal rot ist, sagt
+  # nichts aus — und die sechs Schritte NACH dem Typecheck (Tor-Eingaben,
+  # OP-Nummern, Punkte-Index, Workflow-Pruefungen) sind in den beiden roten
+  # Laeufen nie gelaufen, obwohl sie zusammen unter einer Sekunde brauchen.
+  #
+  # Getrennt laufen beide Jobs parallel, jeder mit einem Budget, das zu ihm
+  # passt. `npm ci` faellt dafuer ein zweites Mal an (~27 s) — der Preis ist
+  # kleiner als der eines Tors, das wuerfelt.
+  typecheck:
+    name: Type Check
+    runs-on: ${{ vars.ARCTOS_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          clean: ${{ runner.environment == 'github-hosted' }}
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          # [OP-308] npm cache: only where $HOME does not survive the job. BOTH
+          # inputs: `package-manager-cache` defaults to TRUE and caches on its own
+          # as soon as package.json names npm, so clearing `cache` alone left the
+          # 1.1 GB restore in place -- measured, 129 s, after the first fix.
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment == 'github-hosted' }}
+
+      # [OP-319] The --ignore-scripts rule of S08-09/S08-19 and the two
+      # explicit rebuilds now live in .github/actions/install-deps, together
+      # with the reason the install is skipped when the lockfile has not moved.
+      - name: Install dependencies
+        uses: ./.github/actions/install-deps
+
+      # Bleibt als schnelle, unabhaengige Messung stehen: dieser Schritt faellt
+      # bei jedem ESLint-ERROR in apps/web, ohne dass eine Baselinedatei
+      # gelesen wird. Die Ratsche darunter deckelt zusaetzlich die WARNUNGEN
+      # (die hier nicht failen) und meldet jede neue Regelklasse.
+
+      # [OP-306] `tsc` is single-threaded and this was the longest step in the
+      # whole workflow: 814 s for apps/web in run 37945486882, on a machine
+      # with 32 cores. `apps/web/tsconfig.json` already says
+      # `"incremental": true`, but the .tsbuildinfo it writes lands inside the
+      # workspace -- and `actions/checkout` runs `git clean -ffdx`, which
+      # deletes it before every job. The flag was therefore paid for and never
+      # used.
+      #
+      # Measured on the same tree, same command, only the location of the
+      # .tsbuildinfo changed: 291 s cold, 9 s warm. Keeping it outside the
+      # workspace is the whole change.
+      #
+      # A stale file cannot turn an error green: tsc records the version of
+      # every input and of its own options, and rechecks what moved. A
+      # different TypeScript version invalidates the file wholesale. One
+      # directory per runner, so lanes never write the same file. On a
+      # github-hosted runner HOME is new each job, so this is a no-op there and
+      # the step behaves as it did before.
+      - name: TypeScript (type check — web)
+        run: |
+          set -euo pipefail
+          CACHE="${HOME}/.cache/arctos-tsc/${RUNNER_NAME:-local}"
+          mkdir -p "$CACHE"
+          npx tsc --noEmit -p apps/web/tsconfig.json \
+            --tsBuildInfoFile "$CACHE/web.tsbuildinfo"
+        env:
+          NODE_OPTIONS: "--max-old-space-size=4096"
+
+      - name: TypeScript (type check — worker)
+        run: |
+          set -euo pipefail
+          CACHE="${HOME}/.cache/arctos-tsc/${RUNNER_NAME:-local}"
+          mkdir -p "$CACHE"
+          npx tsc --noEmit -p apps/worker/tsconfig.json \
+            --tsBuildInfoFile "$CACHE/worker.tsbuildinfo"
+
+      # [ARCTOS-FULL-2026-08-31 / WP12 · S14-25] The two steps above were the
+      # WHOLE type-check. Six of the twelve workspace packages had no
+      # tsconfig.json at all (`tsc -p tsconfig.json` → TS5058) and four more had
+      # one that CI never invoked — so `packages/shared` (all Zod schemas and
+      # state machines), `packages/db` (the data model) and `packages/auth`
+      # (RBAC, OIDC, SAML, SCIM) were verified only as far as apps/web and
+      # apps/worker happened to import them. The loop is discovery-driven: a
+      # new package is covered the day it gets a tsconfig.json, and one that
+      # loses it fails here rather than dropping out silently.
+      - name: TypeScript (type check — all workspace packages)
+        run: |
+          set -euo pipefail
+          failed=0
+          # [OP-306] These configs do not set `incremental` themselves, so it
+          # is passed here together with a .tsbuildinfo per package, kept
+          # outside the workspace for the reason given on the web step above.
+          CACHE="${HOME}/.cache/arctos-tsc/${RUNNER_NAME:-local}"
+          mkdir -p "$CACHE"
+          for cfg in packages/*/tsconfig.json; do
+            pkg="$(basename "$(dirname "$cfg")")"
+            echo "::group::tsc $pkg"
+            if npx tsc --noEmit -p "$cfg" \
+              --incremental --tsBuildInfoFile "$CACHE/pkg-$pkg.tsbuildinfo"; then
+              echo "$pkg OK"
+            else
+              echo "::error::TypeScript errors in packages/$pkg"
+              failed=1
+            fi
+            echo "::endgroup::"
+          done
+          # Every package must HAVE a config — S14-25 was the absence, not the
+          # errors. A new package without one is the regression to catch.
+          for dir in packages/*/; do
+            if [ ! -f "$dir/tsconfig.json" ]; then
+              echo "::error::$dir has no tsconfig.json and is therefore never type-checked (S14-25)."
+              failed=1
+            fi
+          done
+          exit "$failed"
+
+  # ────────────────────────────────────────────────
+  # 2. Unit tests with coverage
+  # ────────────────────────────────────────────────
+  unit-tests:
+    name: Unit Tests
+    # [OP-300] This job runs the image comparisons in
+    # `packages/bpmn/test/verify/raster.test.ts`, whose reference PNGs are a
+    # function of the RASTERISER as well as the renderer. They were generated
+    # on a GitHub-hosted Ubuntu runner, and on the self-hosted Debian runner
+    # all eleven failed on 2026-10-09 with nothing about the renderer changed.
+    #
+    # Pinning this job to `ubuntu-latest` was the obvious answer and is not
+    # available: hosted runners are hard-stopped on this account ("The job was
+    # not started because recent account payments have failed or your spending
+    # limit needs to be increased"), so a pinned job does not run at all. The
+    # comparison decides for itself whether it is on a machine it can judge --
+    # see the header of that test file.
+    runs-on: ${{ vars.ARCTOS_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 20
+    needs: [lint, typecheck]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          clean: ${{ runner.environment == 'github-hosted' }}
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          # [OP-308] npm cache: only where $HOME does not survive the job. BOTH
+          # inputs: `package-manager-cache` defaults to TRUE and caches on its own
+          # as soon as package.json names npm, so clearing `cache` alone left the
+          # 1.1 GB restore in place -- measured, 129 s, after the first fix.
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment == 'github-hosted' }}
+
+      # [OP-319] The --ignore-scripts rule of S08-09/S08-19 and the two
+      # explicit rebuilds now live in .github/actions/install-deps, together
+      # with the reason the install is skipped when the lockfile has not moved.
+      - name: Install dependencies
+        uses: ./.github/actions/install-deps
+
+      # [ARCTOS-FULL-2026-08-31 · Welle 8g] `packages/bpmn` hat einen
+      # Bildvergleichstest (`test/verify/raster.test.ts`), der SVG ueber
+      # `cairosvg` rastert und ueber ImageMagick vergleicht. Beides sind
+      # Prozesse, keine npm-Abhaengigkeiten — und in keinem CI-Job war eines
+      # davon installiert. Der Test bricht deshalb hart ab:
+      #
+      #   AssertionError: cairosvg is not importable —
+      #   `pip install --break-system-packages cairosvg`
+      #
+      # Er bricht ZU RECHT ab statt zu ueberspringen; ein Bildtest, der sich
+      # bei fehlendem Werkzeug still abschaltet, ist genau das, was dieses
+      # Audit sonst als stummes Tor bezeichnet. Folge war aber, dass
+      # `packages/bpmn` NIE eine coverage-summary.json erzeugt hat und die
+      # Aggregation seit jeher mit "no coverage-summary.json for:
+      # packages/bpmn" endete. Die Werkzeuge werden jetzt installiert.
+      # [ARCTOS-FULL-2026-08-31 · OP-253] Vor jedem apt-Zugriff: die
+      # Fremdquellen des Runner-Images weg. Begruendung und Messung in der
+      # Action selbst.
+      - uses: ./.github/actions/apt-ohne-fremdquellen
+
+      - name: Image comparison tools for packages/bpmn
+        run: |
+          set -euo pipefail
+          # [OP-299] Install only what is missing. `sudo apt-get install`
+          # unconditionally assumed a hosted runner: the self-hosted machine
+          # has no passwordless sudo, so this step ended the job 1 minute in
+          # even though imagemagick, libcairo2 and cairosvg were ALREADY
+          # installed there. Asking first costs one dpkg query and makes the
+          # step work on both.
+          MISSING=""
+          for PKG in imagemagick libcairo2; do
+            dpkg -s "$PKG" >/dev/null 2>&1 || MISSING="$MISSING $PKG"
+          done
+          if [ -n "$MISSING" ]; then
+            echo "installing:$MISSING"
+            sudo apt-get install -y -qq $MISSING
+          else
+            echo "imagemagick and libcairo2 already present"
+          fi
+          if python3 -c 'import cairosvg' 2>/dev/null; then
+            echo "cairosvg already present"
+          else
+            pip install --break-system-packages cairosvg
+          fi
+          python3 -c "import cairosvg; print('cairosvg', cairosvg.__version__)"
+          convert -version | head -1
+
+      # [ARCTOS-FULL-2026-08-31 · Welle 8g] `@grc/ai` haelt einen Waechter vor
+      # `vitest` (`tests/require-db.mjs`): ohne Datenbank wuerden drei
+      # Zusicherungen still uebersprungen, die beweisen, dass die
+      # pgvector-Suche org-gebunden ist (S05-20/-21). Dieser Job hat keinen
+      # Postgres-Dienst, also endete er hier mit Exit 1 — der Waechter tat
+      # genau, was er soll.
+      #
+      # Der Ausweg ist NICHT, den Waechter stumm zu schalten: der Opt-out ist
+      # nur zulaessig, weil dieselben drei Zusicherungen im Job
+      # `integration-tests` gegen eine echte, migrierte Datenbank laufen
+      # (Schritt „pgvector tenant isolation (@grc/ai, S05-20/-21)"). Faellt
+      # dieser Schritt dort weg, ist dieser Opt-out sofort unzulaessig.
+      - name: Run tests
+        env:
+          # [WP10 · S08-09] Nur hier — turbo ist der einzige Verbraucher.
+          TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+          ALLOW_SKIP_DB_TESTS: "1"
+          # [OP-307] Here and nowhere else. An env var beats the config file,
+          # and the integration and RLS configs set `singleFork: true` on
+          # purpose because those suites share one database -- setting this
+          # workflow-wide broke them. In THIS step the DB suites are skipped
+          # (ALLOW_SKIP_DB_TESTS above), so nothing here wants single-fork.
+          VITEST_MAX_WORKERS: "4"
+        # [OP-302] `--concurrency=2`, the value the repository's own `test`
+        # script has always used (`turbo run test --continue --concurrency=2`
+        # in the root package.json). This step called `turbo test` directly and
+        # so silently took turbo's DEFAULT of 10.
+        #
+        # That divergence was invisible on a hosted runner and is not here.
+        # Vitest sizes its worker pool from the core count: on a 2-vCPU hosted
+        # runner, ten packages at once means ~20 workers, which the 2 cores
+        # serialise anyway. On this runner `nproc` is 32, so ten packages means
+        # up to ~320 jsdom worker processes on 32 cores. Every test then gets a
+        # tenth of a core and `testTimeout: 15000` in apps/web stops being
+        # generous: on 2026-10-09 four files failed with `Test timed out in
+        # 15000ms` plus assertion failures in the same files -- the shared
+        # mocks of a file whose first test was killed mid-way.
+        #
+        # So the failure came from the machine having MORE cores, not fewer.
+        # `apps/web/vitest.config.ts` already records one round of this ("5s
+        # default flakes under full parallel load", raised to 15 s in July);
+        # bounding the parallelism treats the cause instead of the clock.
+        #
+        # Note the Coverage workflow never had the problem: it calls
+        # `npm run test:coverage`, which carries `--concurrency=1`.
+        #
+        # [OP-307] `--concurrency=2` bounded how many PACKAGES run at once. It
+        # did not bound how many workers each of them starts, and vitest still
+        # takes that from `nproc`. That was enough while this machine ran one
+        # job at a time. With five lanes it is not: on 2026-10-09, run
+        # 37973536242 attempt 2 started Unit, Integration, E2E and Security in
+        # the same second, each sizing its pool as if it owned all 32 cores,
+        # and the same three files failed the same way as in OP-302 -- two
+        # `Test timed out in 15000ms` plus one assertion failure in a file
+        # whose sibling test had been killed mid-way. All 31 tests in those two
+        # files pass when run on their own, which is what says this is
+        # contention and not a defect.
+        #
+        # The bound is set as VITEST_MAX_WORKERS in this step's `env:`, not
+        # as a flag here. `npm run test -- <args>` appends to the END of the
+        # script, and two of the test scripts are composite --
+        # `apps/web` is `vitest run && node src/__tests__/run-db-suites.mjs` --
+        # so a `--maxWorkers` passed through turbo would land on the node script
+        # instead of on vitest, in exactly the package that failed. The
+        # environment variable reaches vitest however the script is written.
+        run: npx turbo test --concurrency=2 -- --reporter=verbose --coverage
+
+      # [ARCTOS-FULL-2026-08-31 · OP-093] Der a11y-Lauf, benannt.
+      #
+      # Gemessen am 2026-09-03: er lief bereits — `apps/web/vitest.config.ts`
+      # sammelt `src/__tests__/**/*.test.ts(x)`, und `src/__tests__/a11y/`
+      # steht nicht in `exclude`. Der Schritt darueber fuehrt ihn also mit aus
+      # (4 Dateien, 30 Tests). Der Registereintrag ist insoweit ueberholt.
+      #
+      # Was fehlte, ist trotzdem echt: er lief NAMENLOS. Faellt das Verzeichnis
+      # aus dem Glob — umbenannt, verschoben, oder in `exclude` aufgenommen,
+      # wie es `src/__tests__/rls-route-chain/**` aus gutem Grund ist —, dann
+      # sinkt nur eine Testzahl, und niemand sieht es. Genau so ist
+      # `rls-route-chain` aus dem Standardlauf verschwunden und brauchte
+      # spaeter einen eigenen CI-Schritt.
+      #
+      # Dieser Schritt kann fehlschlagen, und zwar auf beide Arten:
+      #   * ein a11y-Verstoss laesst vitest rot werden;
+      #   * ist das Verzeichnis weg, findet vitest keine Datei und bricht ab
+      #     (kein `--passWithNoTests` — das waere ein Tor, das nicht
+      #     fehlschlagen kann).
+      # Beides am 2026-09-03 nachgestellt und gemessen, siehe
+      # docs/UMSETZUNG-WELLE-4A.md §7.
+      - name: a11y (axe-core + WCAG contrast, jsdom — needs neither a database nor a browser)
+        working-directory: apps/web
+        run: npx vitest run src/__tests__/a11y
+
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: coverage-report
+          path: |
+            apps/web/coverage/
+            packages/*/coverage/
+          retention-days: 7
+
+  # ────────────────────────────────────────────────
+  # 3. Integration tests (with PostgreSQL + TimescaleDB)
+  # ────────────────────────────────────────────────
+  integration-tests:
+    name: Integration Tests
+    runs-on: ${{ vars.ARCTOS_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 25
+    needs: [lint, typecheck]
+
+    services:
+      postgres:
+        image: timescale/timescaledb:latest-pg16
+        env:
+          POSTGRES_USER: grc
+          POSTGRES_PASSWORD: grc_test_password
+          POSTGRES_DB: grc_platform_test
+        ports:
+          - 5432
+        options: >-
+          --health-cmd "pg_isready -U grc -d grc_platform_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+          --shm-size 256mb
+
+    steps:
+      # [OP-305] The Postgres service container publishes no fixed host port
+      # any more. The runner picks a free one per job, so two jobs can each hold
+      # a database on this machine at the same time -- which is what lets the
+      # jobs of this workflow run side by side instead of one after another.
+      #
+      # `job.services.<id>.ports` is readable from a step only, not from the
+      # job's own `env:` block, so the connection strings are built here. The
+      # exported PGPORT is what the bare `psql -h localhost` calls further down
+      # pick up; without it they would keep going to 5432 and find nothing.
+      - name: Resolve the service endpoints
+        env:
+          PG: ${{ job.services.postgres.ports['5432'] }}
+        run: |
+          set -euo pipefail
+          {
+            echo "PGPORT=$PG"
+            echo "DATABASE_URL=postgresql://grc:grc_test_password@localhost:$PG/grc_platform_test"
+          } >> "$GITHUB_ENV"
+          echo "postgres on localhost:$PG"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          clean: ${{ runner.environment == 'github-hosted' }}
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          # [OP-308] npm cache: only where $HOME does not survive the job. BOTH
+          # inputs: `package-manager-cache` defaults to TRUE and caches on its own
+          # as soon as package.json names npm, so clearing `cache` alone left the
+          # 1.1 GB restore in place -- measured, 129 s, after the first fix.
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment == 'github-hosted' }}
+
+      # [OP-319] The --ignore-scripts rule of S08-09/S08-19 and the two
+      # explicit rebuilds now live in .github/actions/install-deps, together
+      # with the reason the install is skipped when the lockfile has not moved.
+      - name: Install dependencies
+        uses: ./.github/actions/install-deps
+
+      - name: Setup PostgreSQL extensions
+        run: |
+          PGPASSWORD=grc_test_password psql -h localhost -U grc -d grc_platform_test -c "
+            CREATE EXTENSION IF NOT EXISTS pgcrypto;
+            CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\";
+            -- [ARCTOS-FULL-2026-08-31 / WP1] pgvector wird von 0050, 0356,
+            -- 0368 und 0377 gebraucht. Solange CI das Schema ueber
+            -- create-missing-tables.ts zusammenstueckelte, fiel das nicht auf.
+            CREATE EXTENSION IF NOT EXISTS vector;
+          "
+
+      # [ARCTOS-FULL-2026-08-31 / WP1 · S09-02, S09-03, S13-01]
+      # Vorher baute CI das Schema auf einem eigenen, dritten Weg:
+      # `drizzle-kit migrate` (nur 25 Journal-Dateien) + eine Shell-Schleife
+      # mit `|| true` (verschluckt jeden Fehler) + `create-missing-tables.ts`
+      # (legt fehlende Tabellen ohne FK, Index, Constraint, Enum und RLS an).
+      # Ergebnis: CI validierte ein Schema, das in keiner Umgebung existierte,
+      # und BASE-002 war hier per Bauart unsichtbar. CI benutzt jetzt denselben
+      # Runner wie Dev, DR und Audit; der Entrypoint fuehrt dieselbe Sequenz
+      # aus. Ein Fehlschlag bricht den Job ab.
+      # [ARCTOS-FULL-2026-08-31 · OP-238] Diese Provisionierung stand VOR
+      # dieser Welle NACH den Migrationen — und die RLS-Suite hat das die
+      # ganze Zeit gemeldet, nur hat niemand hingesehen:
+      #
+      #   AssertionError: expected 'grc=X/grc' to match /grc_app=X\//
+      #   PostgresError: permission denied for function app_current_org_scope
+      #   PostgresError: permission denied for function auth_lookup_user_by_email
+      #
+      # `0396_rls_log_tables.sql:117` vergibt EXECUTE nur
+      # `IF EXISTS (… rolname = 'grc_app')`. Existiert die Rolle beim
+      # Migrieren nicht, faellt der GRANT still aus, und das Skript holt ihn
+      # nicht nach (es vergibt EXECUTE bewusst nicht pauschal, weil 0398 es
+      # gezielt entzogen hat). Die Rolle muss deshalb VOR den Migrationen da
+      # sein — in CI wie in einer frischen Installation.
+      # [ARCTOS-FULL-2026-08-31 · OP-241] Nur die ROLLEN — die Grants kommen
+      # nach den Migrationen. `GRANT … ON ALL TABLES` wirkt auf die Tabellen,
+      # die es im Moment des GRANT gibt; hier ist die Datenbank leer.
+      - name: Create grc_app roles (the same path as deploy/production)
+        env:
+          DIRECT_PSQL: "1"
+          PGHOST: localhost
+          PGUSER: grc
+          PGPASSWORD: grc_test_password
+          GRC_APP_PASSWORD: grc_app_dev_password
+          GRC_WORKER_PASSWORD: grc_worker_dev_password
+        run: bash deploy/provision-grc-app.sh --nur-rollen
+
+      # [WP10, uebernommen aus WP2/S01-15] Das RLS-Coverage-Werkzeug misst
+      # gegen die LAUFENDE Datenbank. Ohne diesen Schritt kann die
+      # Remediation ihre eigene Mandantentrennung nicht absichern.
+      #
+      # ── [ARCTOS-FULL-2026-08-31 · OP-092] Warum dieser Schritt neu ist ──
+      #
+      # Hier stand ein Tor, das nicht fehlschlagen konnte. Der Ablauf war:
+      #
+      #     node scripts/audit-rls-coverage.mjs | tee /tmp/rls-coverage.txt
+      #     GAPS=$(awk … docs/security/rls-coverage-report.csv)
+      #
+      # Zwei Fehler, die zusammen wirken. Erstens setzt GitHub Actions fuer
+      # `run:` ohne `shell:` die Shell `bash -e {0}` — MIT `errexit`, aber OHNE
+      # `pipefail`. Der Exit-Code einer Pipeline ist der des LETZTEN Glieds,
+      # also der von `tee`, und `tee` gelingt immer. Zweitens liest `awk`
+      # danach die EINGECHECKTE CSV. Bricht das Messskript ab (keine
+      # Datenbank, fehlende Abhaengigkeit, SQL-Fehler), bewertet der Schritt
+      # also eine Datei aus dem Repository statt der Datenbank — und die
+      # enthaelt 0 Luecken. Nachgestellt am 2026-09-03:
+      #
+      #     $ bash -e -c 'node -e "process.exit(1)" | tee /tmp/o; \
+      #         GAPS=$(awk … report.csv); [ "$GAPS" -ne 0 ] && exit 1; true'
+      #     RLS-Luecken: 0   → exit 0
+      #
+      # Der Kommentar darueber begruendete den Verzicht auf `--check` damit,
+      # dass dessen Vergleich am Datenbanknamen in der Kopfzeile scheitere.
+      # Das stimmt nicht: `stripGenerated()` in `audit-rls-coverage.mjs`
+      # entfernt die Zeile `Erzeugt mit …` ausdruecklich. Gemessen ist die
+      # EINZIGE Abweichung die Prettier-Formatierung der Tabellen-Trennzeilen
+      # (`| ------ |` gegen `|---|`) — der Vergleich kollabiert Leerraum, aber
+      # nicht die Bindestrichlaenge.
+      #
+      # Deshalb jetzt zwei Schritte mit je EINER Aussage:
+      #   1. hier: NULL Luecken gegen die frisch migrierte Datenbank, geprueft
+      #      vom Exit-Code des Werkzeugs selbst (`--check`), ohne Pipe;
+      #   2. darunter: der eingecheckte Report entspricht dem Gemessenen —
+      #      formatierungsfest, weil vorher prettier darueber laeuft.
+      #
+      # `shell: bash` ist nicht kosmetisch: es schaltet `pipefail` mit ein.
+      - name: Build schema from migrations
+        working-directory: packages/db
+        run: DATABASE_URL="postgresql://grc:grc_test_password@localhost:${{ job.services.postgres.ports['5432'] }}/grc_platform_test" npx tsx src/migrate-all.ts
+
+      # [ARCTOS-FULL-2026-08-31 · OP-241] Zweite Haelfte: die Grants auf die
+      # jetzt existierenden Tabellen, samt Abnahme aus OP-238
+      # (`has_function_privilege('grc_app', 'app_current_org_scope()')`).
+      - name: grc_app grants + acceptance (the same path as deploy/production)
+        env:
+          DIRECT_PSQL: "1"
+          PGHOST: localhost
+          PGUSER: grc
+          PGPASSWORD: grc_test_password
+          GRC_APP_PASSWORD: grc_app_dev_password
+          GRC_WORKER_PASSWORD: grc_worker_dev_password
+        run: bash deploy/provision-grc-app.sh grc_platform_test
+
+      # [WP10, uebernommen aus WP2/S01-09 und WP9] Beide Laufzeitrollen
+      # werden hier mit demselben Skript angelegt, das auch im Deploy laeuft
+      # (deploy/provision-grc-app.sh) — vorher legte CI `grc_app` mit einem
+      # handgeschriebenen GRANT-Block an und kannte `grc_worker` gar nicht.
+      # Damit testete CI eine Rechtelage, die es in Produktion nicht gibt.
+      - name: RLS coverage — 0 gaps against the freshly migrated database
+        shell: bash
+        env:
+          DATABASE_URL: postgresql://grc:grc_test_password@localhost:${{ job.services.postgres.ports['5432'] }}/grc_platform_test
+        run: |
+          set -euo pipefail
+          # Schreibmodus zuerst: `--check` prueft ZWEI Dinge (Luecken UND
+          # Uebereinstimmung mit der Datei auf der Platte). Nach dem Schreiben
+          # ist die zweite Bedingung trivial erfuellt, und der Exit-Code sagt
+          # genau eins: hat die Datenbank eine RLS-Luecke. Die Drift zum
+          # EINGECHECKTEN Stand ist Sache des naechsten Schritts.
+          node scripts/audit-rls-coverage.mjs
+          node scripts/audit-rls-coverage.mjs --check
+
+      # [ARCTOS-FULL-2026-08-31 · OP-092] Die zweite Haelfte: driftet der
+      # eingecheckte Report vom Gemessenen ab? Er ist das Dokument, mit dem
+      # Kunden und Auditoren die Mandantentrennung zugesichert bekommen; ein
+      # Report, der drei Migrationen zurueckliegt, ist eine falsche Zusage.
+      #
+      # `git diff` als Tor hat in diesem Repository schon einmal versagt, weil
+      # die verglichenen Pfade `.gitignore`-ignoriert waren (C-15, OP-066).
+      # Deshalb steht das `git ls-files --error-unmatch` VOR dem Vergleich: es
+      # bricht ab, wenn eine der beiden Dateien nicht verfolgt wird. Ohne das
+      # waere ein leerer Diff kein Ergebnis, sondern die Abwesenheit einer
+      # Messung.
+      - name: RLS report matches what was measured
+        shell: bash
+        run: |
+          set -euo pipefail
+          git ls-files --error-unmatch \
+            docs/security/rls-coverage-report.md \
+            docs/security/rls-coverage-report.csv > /dev/null
+          # Zwei umgebungsabhaengige Unterschiede werden vor dem Vergleich
+          # neutralisiert — beide sind KEINE Aussage ueber das Schema:
+          #   * die Kopfzeile nennt die Datenbank, gegen die gemessen wurde
+          #     (in CI `grc_platform_test`, auf der Maschine des Eigentuemers
+          #     etwas anderes). `stripGenerated()` im Werkzeug macht dieselbe
+          #     Ausnahme;
+          #   * prettier formatiert die Trennzeilen der Markdown-Tabellen um.
+          #     Der Generator schreibt `|---|`, prettier `| ----- |`; die
+          #     Datei ist eingecheckt und damit prettier-formatiert.
+          # Kein `grep -m1` und kein `head -1`: beide beenden sich vorzeitig,
+          # `git show` bekommt SIGPIPE, und unter `pipefail` bricht der Schritt
+          # mit 141 ab statt zu vergleichen (gemessen 2026-09-03). Die Zeile
+          # kommt genau einmal vor, also liest grep einfach zu Ende.
+          hdr="$(git show HEAD:docs/security/rls-coverage-report.md | grep '^Erzeugt mit ')"
+          esc="$(printf '%s' "$hdr" | sed -e 's/[\/&|]/\\&/g')"
+          sed -i "s|^Erzeugt mit .*$|$esc|" docs/security/rls-coverage-report.md
+          npx prettier --write docs/security/rls-coverage-report.md > /dev/null
+          if ! git diff --exit-code -- \
+                 docs/security/rls-coverage-report.md \
+                 docs/security/rls-coverage-report.csv; then
+            echo "::error::Der eingecheckte RLS-Report weicht vom gemessenen Ist ab. Neu erzeugen: node scripts/audit-rls-coverage.mjs && npx prettier --write docs/security/rls-coverage-report.md"
+            exit 1
+          fi
+
+      - name: Integration tests
+        working-directory: packages/db
+        run: npm run test:integration
+        env:
+          DATABASE_URL: postgresql://grc:grc_test_password@localhost:${{ job.services.postgres.ports['5432'] }}/grc_platform_test
+
+      - name: RLS isolation tests
+        working-directory: packages/db
+        run: npm run test:rls
+        env:
+          DATABASE_URL: postgresql://grc:grc_test_password@localhost:${{ job.services.postgres.ports['5432'] }}/grc_platform_test
+          # #SEC-F01b: point the GLOBAL `db` (packages/db) at the non-superuser
+          # grc_app so request-scoped-context.test.ts exercises the exact pool a
+          # real route uses and proves RLS is enforced through the `db` proxy.
+          # (The other RLS tests use their own helper clients and ignore this.)
+          APP_DATABASE_URL: postgresql://grc_app:grc_app_dev_password@localhost:${{ job.services.postgres.ports['5432'] }}/grc_platform_test
+
+      # [WP10, uebernommen aus WP9] apps/worker/tests/lib/job-runtime.db.test.ts
+      # belegt Lock, Atomaritaet und Dedup der Job-Laufzeit und lief bisher
+      # in KEINEM Workflow: ohne DATABASE_URL meldet die Suite
+      # `describe.skip` — ein stiller Skip (S11-02). Der Worker verbindet
+      # hier als `grc_worker`, also mit derselben Rolle wie in Produktion.
+      # [WP11 · gemessen] APP_DATABASE_URL stand hier auf grc_worker. Diese
+      # Rolle hat BYPASSRLS — unter ihr laufen 13 RLS-Tests gruen durch, die
+      # fehlschlagen MUESSTEN, weil grc_worker genau das abschaltet, was sie
+      # pruefen. Die drei Rollen sind nicht austauschbar:
+      #   DATABASE_URL        = grc         (Migrationen, Seeds, Fixtures)
+      #   APP_DATABASE_URL    = grc_app     (alles, was RLS beweisen soll)
+      #   WORKER_DATABASE_URL = grc_worker  (Worker-Laufzeit, wie in Produktion)
+      # apps/worker/tests/require-db.mjs bildet WORKER_DATABASE_URL
+      # prozesslokal auf APP_DATABASE_URL ab, damit beides nebeneinander geht.
+      - name: Worker runtime integration tests (lock, atomicity, dedup)
+        working-directory: apps/worker
+        run: npm test
+        env:
+          DATABASE_URL: postgresql://grc:grc_test_password@localhost:${{ job.services.postgres.ports['5432'] }}/grc_platform_test
+          WORKER_DATABASE_URL: postgresql://grc_worker:grc_worker_dev_password@localhost:${{ job.services.postgres.ports['5432'] }}/grc_platform_test
+          ARCTOS_ALLOW_PRIVILEGED_DB: "true"
+          CRON_SECRET: ci-cron-secret-not-a-real-value
+          AUTH_SECRET: ci-build-placeholder
+      # [ARCTOS-FULL-2026-08-31 · Welle 8g] Die drei Zusicherungen, fuer die
+      # der Waechter in `@grc/ai` steht: die pgvector-Vorfilterung darf keine
+      # Einbettungen einer anderen Organisation liefern (S05-20/-21). Sie
+      # laufen hier, weil hier eine migrierte Datenbank steht — und nur weil
+      # sie hier laufen, darf der unit-tests-Job den Waechter ueberspringen.
+      - name: pgvector tenant isolation (@grc/ai, S05-20/-21)
+        working-directory: packages/ai
+        env:
+          DATABASE_URL: postgresql://grc:grc_test_password@localhost:${{ job.services.postgres.ports['5432'] }}/grc_platform_test
+          APP_DATABASE_URL: postgresql://grc_app:grc_app_dev_password@localhost:${{ job.services.postgres.ports['5432'] }}/grc_platform_test
+        run: npm test
+
+      - name: Route-chain RLS test (real withErrorHandler→withAuth→db)
+        # #SEC-F01b-RUN — drives the REAL Next route pipeline (withErrorHandler →
+        # withAuth → establishRequestScopedContext → requireModule → route db
+        # reads) under grc_app, inside an outer async-context frame that emulates
+        # the Next App Router. RED before the run()+mutate fix (0 rows), GREEN
+        # after (org rows + cross-tenant isolation). This is the coverage the
+        # isolated request-context primitives tests never had.
+        working-directory: apps/web
+        run: npm run test:rls
+        env:
+          DATABASE_URL: postgresql://grc:grc_test_password@localhost:${{ job.services.postgres.ports['5432'] }}/grc_platform_test
+          APP_DATABASE_URL: postgresql://grc_app:grc_app_dev_password@localhost:${{ job.services.postgres.ports['5432'] }}/grc_platform_test
+          AUTH_SECRET: ci-build-placeholder
+          AUTH_TRUST_HOST: "true"
+
+      # [OP-343] Last step in this job, and no longer ahead of the five
+      # suites above. It used to stand directly after "RLS report matches
+      # what was measured". When the artifact store filled up on 2026-10-15
+      # the upload failed there, and every integration suite, the RLS
+      # isolation tests and the route-chain RLS test were skipped with it
+      # (run 38764620869, steps 14-18 "skipped"). The job went red, so
+      # nothing merged on a false green -- what was lost is the finding. The
+      # summary read "Integration Tests / Upload RLS coverage report", which
+      # looks like an upload problem, while in truth not one integration test
+      # had run.
+      #
+      # An upload reports, it does not gate. Last in the job it can skip
+      # nothing, and `if: always()` still carries the report out when a suite
+      # above fails -- which is when it is wanted most.
+      - name: Upload RLS coverage report
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: rls-coverage-report
+          path: |
+            docs/security/rls-coverage-report.md
+            docs/security/rls-coverage-report.csv
+          retention-days: 30
+
+  # ────────────────────────────────────────────────
+  # 3b. E2E smoke — release gate
+  # ────────────────────────────────────────────────
+  e2e-smoke:
+    name: E2E Smoke Tests
+    runs-on: ${{ vars.ARCTOS_RUNNER || 'ubuntu-latest' }}
+    # 25 minutes was only ever enough while this job could not reach its
+    # tests. Measured on run 35208834791, the first run in this repository to
+    # get past `npm ci` at all: the job was killed at exactly its timeout
+    # (conclusion: cancelled) with "Build web app" still running after more
+    # than 14 minutes, so not a single Playwright spec had executed. The
+    # budget has to cover the whole chain -- dependency install, Postgres
+    # setup, migrations, seed plus demo data, the E2E accounts, a production
+    # build of ~688 pages, the Playwright browser download, the smoke run,
+    # the full suite (67 specs) and the k6 baseline.
+    #
+    # This is the same failure the `build` job below already documents: it was
+    # raised from 20 to 45 for precisely this reason, and cancellation-at-the-
+    # timeout is the symptom both times. 60 leaves room for the suite itself
+    # rather than only for reaching it.
+    timeout-minutes: 60
+    needs: [lint, typecheck]
+
+    services:
+      postgres:
+        image: timescale/timescaledb:latest-pg16
+        env:
+          POSTGRES_USER: grc
+          POSTGRES_PASSWORD: grc_test_password
+          POSTGRES_DB: grc_platform_test
+        ports:
+          - 5432
+        options: >-
+          --health-cmd "pg_isready -U grc -d grc_platform_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+          --shm-size 256mb
+
+    env:
+      AUTH_SECRET: e2e-ci-secret-do-not-use-in-prod
+      AUTH_TRUST_HOST: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+      # ── Testumgebungs-Budgets ────────────────────────────────────────
+      # [2026-09-09] Diese drei Zeilen sind die vollstaendige Ursache von 17
+      # der 17 roten E2E-Eintraege aus Lauf 34398654753 — und sie standen zu
+      # dem Zeitpunkt bereits wortgleich in `.env.example` unter
+      # „E2E-Testumgebung: eigene Budgets" (E2E-TRIAGE-3, 2026-09-02, und
+      # E2E-TRIAGE-4). Nur hatte der E2E-Job bis heute nie laufen koennen,
+      # also hat die Empfehlung nie jemand angewandt. Die Werte sind von dort
+      # uebernommen, nicht neu erfunden.
+      #
+      # Triage mit Beleg je Eintrag:
+      # docs/HANDOVER-2026-09-09-ABEND-ANTWORT.md.
+      #
+      # `LIMITS.DEFAULT` steht auf 300 Anfragen/60 s, und `middleware.ts`
+      # schluesselt den Eimer auf die BENUTZER-ID
+      # (`checkRequestRateLimit(req, pathname, req.auth?.user?.id)`) — beides
+      # richtig. Nur ist diese Suite kein Nutzer, sondern ein Lasterzeuger:
+      # 201 Tests laufen in 5,5 Minuten als EIN angemeldetes Konto gegen EINEN
+      # Server und teilen sich damit einen einzigen Eimer. Er ist rechnerisch
+      # nach etwa einem Fuenftel der Suite leer; alles danach bekommt 429, und
+      # das sah nach fuenfzehn verschiedenen Defekten aus.
+      RATE_LIMIT_DEFAULT: "3000/60"
+      # Dieselbe Sache am Anmeldebudget, das die Triage von heute NICHT
+      # gesehen hat, weil das Standardbudget zuerst leer war und alles
+      # Weitere verdeckte: `auth` liegt bei 10/60 s, ist ADRESS-geschluesselt
+      # und fail-closed. Die Suite meldet mehrere Konten an (`auth.setup.ts`)
+      # und kommt vom selben Laeufer, also aus einem Eimer — ohne diese Zeile
+      # ist der naechste rote Lauf schon bestellt.
+      RATE_LIMIT_AUTH: "1000/60"
+      # Die uebrigen Politiken (portal, intake, export, import, upload, ai,
+      # copilot) bleiben auf ihren Produktwerten, damit ihre Tests weiter
+      # pruefen, was sie pruefen sollen.
+      #
+      # Malware-Pruefung: `isClamAvRequired()` (packages/shared/src/lib/clamav.ts)
+      # ist wahr, sobald `NODE_ENV=production` ist — und der E2E-Server IST
+      # ein Produktionsbau. Ein Laeufer ohne clamd lehnt daraufhin JEDEN
+      # Upload mit 503 ab (fail-closed, S04-06, fachlich richtig: eine Instanz
+      # ohne Scanner soll keine Dateien annehmen). Das ist der einzige 503 im
+      # Lauf und der Grund, aus dem `document-signature.spec.ts:181` 201
+      # erwartet und 503 bekommt. Die Alternative — ein clamd auf 3310 — ist
+      # laut `.env.example` „ebenso gueltig und besser"; sie ist hier nicht
+      # gewaehlt, weil ein Schalter im Protokoll steht und ein fehlender
+      # Dienst nicht.
+      CLAMAV_OPTIONAL: "1"
+
+    steps:
+      # [OP-305] The Postgres service container publishes no fixed host port
+      # any more. The runner picks a free one per job, so two jobs can each hold
+      # a database on this machine at the same time -- which is what lets the
+      # jobs of this workflow run side by side instead of one after another.
+      #
+      # `job.services.<id>.ports` is readable from a step only, not from the
+      # job's own `env:` block, so the connection strings are built here. The
+      # exported PGPORT is what the bare `psql -h localhost` calls further down
+      # pick up; without it they would keep going to 5432 and find nothing.
+      #
+      # The note below explains why APP_DATABASE_URL has to be the grc_app
+      # role. It travelled here from this job's `env:` block, where that
+      # line used to stand.
+      #
+      # [ARCTOS-FULL-2026-08-31 · Welle 8g] Ohne diese Zeile bricht der Bau ab,
+      # und zwar mit der richtigen Meldung: der Laufzeit-Waechter aus #SEC-F01
+      # verweigert einen Pool, der als `grc` (SUPERUSER, BYPASSRLS)
+      # verbindet — das haette die Mandantentrennung fuer jede Abfrage
+      # abgeschaltet. Der Waechter hatte recht; der Job hatte die Rolle nie.
+      #
+      # Nebenbefund, und der ist wichtiger: dieser Baulauf ist in CI
+      # `✓ Compiled successfully in 90s` gelaufen, hat TypeScript beendet und
+      # `Collecting page data` erreicht — OHNE den Absturz auf
+      # `/_global-error`, an dem OP-167 lokal seit Tagen haengt. CI setzt
+      # `NODE_ENV` nicht. Der Beleg dafuer, dass OP-167 an der Umgebung
+      # haengt und nicht an Next, stand also im Protokoll dieses PR, bevor
+      # ihn jemand gesucht hat.
+      - name: Resolve the service endpoints
+        env:
+          PG: ${{ job.services.postgres.ports['5432'] }}
+        run: |
+          set -euo pipefail
+          # A free port for the web server, picked the same way, so two
+          # E2E jobs on this machine do not both try to bind 3000.
+          WEB=$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1]);s.close()')
+          {
+            echo "PGPORT=$PG"
+            echo "DATABASE_URL=postgresql://grc:grc_test_password@localhost:$PG/grc_platform_test"
+            echo "APP_DATABASE_URL=postgresql://grc_app:grc_app_pass@localhost:$PG/grc_platform_test"
+            echo "PORT=$WEB"
+            echo "E2E_BASE_URL=http://localhost:$WEB"
+          } >> "$GITHUB_ENV"
+          echo "postgres on localhost:$PG" ; echo "web server will use $WEB"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          clean: ${{ runner.environment == 'github-hosted' }}
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          # [OP-308] npm cache: only where $HOME does not survive the job. BOTH
+          # inputs: `package-manager-cache` defaults to TRUE and caches on its own
+          # as soon as package.json names npm, so clearing `cache` alone left the
+          # 1.1 GB restore in place -- measured, 129 s, after the first fix.
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment == 'github-hosted' }}
+
+      # [OP-319] The --ignore-scripts rule of S08-09/S08-19 and the two
+      # explicit rebuilds now live in .github/actions/install-deps, together
+      # with the reason the install is skipped when the lockfile has not moved.
+      - name: Install dependencies
+        uses: ./.github/actions/install-deps
+
+      - name: Setup PostgreSQL extensions
+        run: |
+          PGPASSWORD=grc_test_password psql -h localhost -U grc -d grc_platform_test -c "
+            CREATE EXTENSION IF NOT EXISTS pgcrypto;
+            CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\";
+            CREATE EXTENSION IF NOT EXISTS vector;
+            CREATE EXTENSION IF NOT EXISTS timescaledb;
+          "
+
+      # [ARCTOS-FULL-2026-08-31 / WP1 · S09-02, S09-03, S13-01]
+      # Vorher baute CI das Schema auf einem eigenen, dritten Weg:
+      # `drizzle-kit migrate` (nur 25 Journal-Dateien) + eine Shell-Schleife
+      # mit `|| true` (verschluckt jeden Fehler) + `create-missing-tables.ts`
+      # (legt fehlende Tabellen ohne FK, Index, Constraint, Enum und RLS an).
+      # Ergebnis: CI validierte ein Schema, das in keiner Umgebung existierte,
+      # und BASE-002 war hier per Bauart unsichtbar. CI benutzt jetzt denselben
+      # Runner wie Dev, DR und Audit; der Entrypoint fuehrt dieselbe Sequenz
+      # aus. Ein Fehlschlag bricht den Job ab.
+      # [ARCTOS-FULL-2026-08-31 · Welle 8g, zweiter Anlauf] Diese Provisionierung
+      # steht VOR den Migrationen, und das ist keine Kosmetik.
+      #
+      # `0396_rls_log_tables.sql:117` grantet EXECUTE auf
+      # `app_current_org_scope()` — der Funktion, die JEDE RLS-Policy aufruft —
+      # in einem `DO`-Block unter der Bedingung
+      # `IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'grc_app')`.
+      # Existiert die Rolle beim Migrieren nicht, wird der GRANT
+      # STILLSCHWEIGEND UEBERSPRUNGEN, und `provision-grc-app.sh` holt ihn
+      # nicht nach: es vergibt EXECUTE bewusst nicht pauschal, weil
+      # `0398_secdef_function_hardening.sql` es gezielt entzogen hat.
+      #
+      # Folge, in jedem CI-Lauf gemessen:
+      #   ERROR:  permission denied for function app_current_org_scope
+      #
+      # Und das ist nicht nur ein CI-Problem — siehe OP-238 im Register: eine
+      # frische Produktionsinstallation, die migriert bevor sie die Rolle
+      # anlegt, bekommt dasselbe, und dann scheitert JEDE Abfrage der
+      # Anwendung.
+      # [ARCTOS-FULL-2026-08-31 · OP-241] Nur die ROLLEN — die Grants kommen
+      # nach den Migrationen. `GRANT … ON ALL TABLES` wirkt auf die Tabellen,
+      # die es im Moment des GRANT gibt; hier ist die Datenbank leer.
+      - name: Create grc_app roles (the same path as deploy/production)
+        env:
+          DIRECT_PSQL: "1"
+          PGHOST: localhost
+          PGPORT: ${{ job.services.postgres.ports['5432'] }}
+          PGUSER: grc
+          PGPASSWORD: grc_test_password
+          GRC_APP_PASSWORD: grc_app_pass
+        run: bash deploy/provision-grc-app.sh --nur-rollen
+
+      - name: Build schema from migrations
+        working-directory: packages/db
+        run: DATABASE_URL="postgresql://grc:grc_test_password@localhost:${{ job.services.postgres.ports['5432'] }}/grc_platform_test" npx tsx src/migrate-all.ts
+
+      # [ARCTOS-FULL-2026-08-31 · OP-241] Zweite Haelfte: die Grants auf die
+      # jetzt existierenden Tabellen, samt Abnahme aus OP-238
+      # (`has_function_privilege('grc_app', 'app_current_org_scope()')`).
+      - name: grc_app grants + acceptance (the same path as deploy/production)
+        env:
+          DIRECT_PSQL: "1"
+          PGHOST: localhost
+          PGPORT: ${{ job.services.postgres.ports['5432'] }}
+          PGUSER: grc
+          PGPASSWORD: grc_test_password
+          GRC_APP_PASSWORD: grc_app_pass
+        run: bash deploy/provision-grc-app.sh grc_platform_test
+
+      - name: Run seed (admin user + demo data)
+        working-directory: packages/db
+        run: npx tsx src/seed.ts
+
+      # ── [ARCTOS-FULL-2026-08-31 · OP-254] Der Demo-Datensatz ────────────
+      #
+      # Hier lief nur `src/seed.ts` — Organisationen, Benutzer, Rollen. Die
+      # E2E-Suite prueft aber gegen den DEMO-Datensatz: `ai-act-workflow.spec`
+      # sucht `AIS-001`, und die Zeile steht in
+      # `packages/db/sql/seed_demo_12_ai_act.sql`, die nur `src/seed-demo.ts`
+      # faehrt. Im Lauf 34395761770 ist die Suite genau daran gefallen —
+      # zum ersten Mal ueberhaupt sichtbar, weil sie vor OP-251 nie so weit
+      # kam.
+      - name: Reference catalogues and demo data set
+        working-directory: packages/db
+        env:
+          DATABASE_URL: postgresql://grc:grc_test_password@localhost:${{ job.services.postgres.ports['5432'] }}/grc_platform_test
+        run: npx tsx src/seed-demo.ts
+
+      # ── [ARCTOS-FULL-2026-08-31 · OP-251] Die E2E-Konten ────────────────
+      #
+      # `auth.setup.ts` verlangt seit `81200d89` ein `E2E_ROLE_PASSWORD` und
+      # vier Konten, die `db:seed:e2e-users` mit genau diesem Passwort
+      # angelegt hat. Dieser Job hat sie nie angelegt — der E2E-Job war damit
+      # seit dem 2026-09-02 ein sicherer Rotfall:
+      #
+      #   No password for the primary E2E account. Provision it with
+      #   E2E_ROLE_PASSWORD='<12+ chars>' npm run db:seed:e2e-users
+      #
+      # Das Passwort kam aus `secrets.E2E_PASSWORD`, und das KANN nicht
+      # stimmen: die Datenbank dieses Jobs entsteht in diesem Job neu, aus
+      # Migrationen und Seed. Gegen ein frisch gehashtes Konto passt nur das
+      # Passwort, mit dem es GERADE angelegt wurde — ein Wert aus den
+      # Repository-Secrets kann es per Bauart nicht sein. Deshalb wird es hier
+      # erzeugt, maskiert, verwendet und mit dem Lauf weggeworfen. Es steht in
+      # keinem Secret und in keiner Datei; die Konten existieren nur in dieser
+      # Wegwerf-Datenbank.
+      #
+      # Der Mandant ist FEST der Demo-Mandant, und das ist wichtig genug fuer
+      # zwei Saetze. Die erste Fassung dieses Schrittes hat ihn ueber
+      # `WHERE name = 'Meridian Holdings GmbH'` gesucht. Sobald der
+      # Demo-Datensatz oben dazukommt, gibt es diesen Namen ZWEIMAL —
+      # `c2446a5c…` aus `seed_demo_00_platform.sql` und die von `src/seed.ts`
+      # erzeugte Organisation — und `LIMIT 1` haette still eine davon
+      # genommen. Gemessen am 2026-09-09 gegen eine frisch migrierte
+      # Datenbank; die Demo-Daten (AIS-001 … AIS-005) liegen in KEINER von
+      # beiden, sondern in `ccc4cc1c…`. Ein Konto im falschen Mandanten sieht
+      # eine leere Anwendung, und die Suite faellt an einer Assertion, die
+      # nach einem Produktfehler aussieht.
+      #
+      # `ccc4cc1c…` ist derselbe Wert, den `seed-e2e-users.ts` als Vorgabe
+      # fuehrt und `playwright.config.ts` annimmt. Er wird geprueft, nicht
+      # angenommen: fehlt er, bricht der Schritt ab.
+      #
+      # `secrets.E2E_EMAIL` behaelt seinen Sinn: es benennt, WELCHES Konto das
+      # primaere ist. Der Seeder legt genau dieses an — ist das Secret leer,
+      # gilt seine Vorgabe `e2e-admin@arctos.local`.
+      - name: Create E2E accounts (the password is valid for this run only)
+        working-directory: packages/db
+        env:
+          DATABASE_URL: postgresql://grc:grc_test_password@localhost:${{ job.services.postgres.ports['5432'] }}/grc_platform_test
+          PGPASSWORD: grc_test_password
+          E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+        run: |
+          set -euo pipefail
+
+          # Der Demo-Mandant aus seed_demo_00_platform.sql. Literal, weil die
+          # Demo-Daten an dieser id haengen und der Name mehrdeutig ist.
+          ORG_ID=ccc4cc1c-4b09-499c-8420-ebd8da655cd7
+
+          VORHANDEN=$(psql -h localhost -U grc -d grc_platform_test -tAc \
+            "SELECT count(*) FROM organization WHERE id = '$ORG_ID'" \
+            | tr -d '[:space:]')
+          if [ "$VORHANDEN" != "1" ]; then
+            echo "✗ Der Demo-Mandant $ORG_ID fehlt — hat 'Referenzkataloge und" >&2
+            echo "  Demo-Datensatz' gewirkt? Ohne ihn laufen die E2E-Konten in" >&2
+            echo "  einen Mandanten ohne Demo-Daten (OP-254)." >&2
+            psql -h localhost -U grc -d grc_platform_test \
+              -c "SELECT id, name FROM organization ORDER BY created_at LIMIT 10" >&2
+            exit 1
+          fi
+
+          # 24 Zeichen aus /dev/urandom. Der Seeder verlangt >= 12; die
+          # Pruefung steht trotzdem hier, damit ein leerer Wert nicht als
+          # „kein Passwort" durchrutscht.
+          E2E_PW=$(head -c 48 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24)
+          if [ "${#E2E_PW}" -lt 12 ]; then
+            echo "✗ Passworterzeugung ergab ${#E2E_PW} Zeichen." >&2
+            exit 1
+          fi
+          echo "::add-mask::$E2E_PW"
+
+          E2E_ROLE_PASSWORD="$E2E_PW" npx tsx src/seed-e2e-users.ts --org "$ORG_ID"
+
+          {
+            echo "E2E_ORG_ID=$ORG_ID"
+            echo "E2E_EMAIL=${E2E_EMAIL:-e2e-admin@arctos.local}"
+            echo "E2E_PASSWORD=$E2E_PW"
+            echo "E2E_ROLE_PASSWORD=$E2E_PW"
+          } >> "$GITHUB_ENV"
+
+      # NODE_OPTIONS, not `ARCTOS_BUILD_HEAP_MB`, and the difference is the whole
+      # point: `apps/web/scripts/next-build.mjs` passes --max-old-space-size as
+      # an argv flag to the `next` process it spawns, which does NOT reach that
+      # process's own children. The type check is one of those children.
+      #
+      # Run 35216430303 showed it exactly. The parent had been given 6144 MB,
+      # and the crash still reads:
+      #
+      #     Running TypeScript ...
+      #     Mark-Compact 2039.7 (2085.7) -> 2036.7 (2081.2) MB
+      #     FATAL ERROR: Ineffective mark-compacts near heap limit
+      #     Failed to type check.
+      #
+      # It died at ~2085 MB — Node's default heap, sized from the machine's
+      # RAM. That is also why the same build passes on a development machine:
+      # more RAM there means a larger default for the same child. NODE_OPTIONS
+      # is inherited, so it reaches the type checker; the argv flag never did.
+      #
+      # Skipping the check instead (`ARCTOS_BUILD_IGNORE_TS_ERRORS=1`) is
+      # deliberately NOT done: next.config.ts reserves that for an emergency
+      # hotfix build, "an explicit, visible act rather than a permanent
+      # default", and a build that reports success without type-checking was
+      # the exact defect S12-16 removed.
+      #
+      # 5120 leaves roughly 2 GB on a 7 GB runner. A cap is a ceiling, not a
+      # reservation, so the static-generation workers do not grow just because
+      # they are allowed to.
+      # [OP-293] Do not re-run the type check inside this build.
+      #
+      # `next build` honours type errors by design (next.config.ts, S12-16 --
+      # the build used to report success over a failing typecheck and was
+      # worthless as a gate). That reasoning holds for the gate; it does not
+      # ask for the gate to run twice. The `typecheck` job is a `needs:`
+      # prerequisite of this one and its "type check -- web" step runs the
+      # identical command, `tsc --noEmit -p apps/web/tsconfig.json`. This job
+      # cannot start unless that has already passed, so the in-build pass adds
+      # no coverage.
+      #
+      # It does add failures. This step has twice been CANCELLED with
+      # "Running TypeScript ..." as its last line -- once on the pre-Project-B
+      # main run 37687533744, once on run 37791900405 -- after compiling
+      # successfully in 3.3 min and then spending 18 more minutes in the type
+      # pass. The job timeout is 60 min and only 23 had elapsed, so the
+      # cancellation is not the budget; a 5 GB heap in the type pass on a
+      # shared runner is the plausible cause, though I have not proven it. What
+      # is certain is that the work is redundant and that this is where the job
+      # keeps dying, which is reason enough to stop doing it here.
+      #
+      # The type gate is unchanged: `typecheck` still fails the whole run.
+      - name: Build web app
+        working-directory: apps/web
+        env:
+          NODE_OPTIONS: "--max-old-space-size=5120"
+          ARCTOS_BUILD_IGNORE_TS_ERRORS: "1"
+        run: npm run build
+
+      # [ARCTOS-FULL-2026-08-31 · OP-253] Vor jedem apt-Zugriff: die
+      # Fremdquellen des Runner-Images weg. Begruendung und Messung in der
+      # Action selbst.
+      - uses: ./.github/actions/apt-ohne-fremdquellen
+
+      - name: Install Playwright browsers
+        working-directory: apps/web
+        run: |
+          set -euo pipefail
+          # [OP-299] `--with-deps` runs `sudo apt-get install` for the system
+          # libraries Chromium needs. That is right on a hosted runner and
+          # impossible on the self-hosted one, which has no passwordless
+          # sudo. Install the browser either way; ask for the system packages
+          # only where they can be installed. If they are missing on a
+          # self-hosted machine, Playwright names them itself when it starts
+          # the browser -- a specific error, instead of a sudo prompt read
+          # from /dev/null.
+          if [ "${RUNNER_ENVIRONMENT:-}" = "github-hosted" ]; then
+            npx playwright install --with-deps chromium
+          else
+            npx playwright install chromium
+          fi
+
+      - name: Start web server (background)
+        working-directory: apps/web
+        run: |
+          npm start > "$RUNNER_TEMP/web-server.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/web-server.pid"
+          # Wait up to 90 s for /login to answer
+          for i in $(seq 1 90); do
+            if curl -fsS -o /dev/null "$E2E_BASE_URL/login"; then
+              echo "web server up after ${i}s"; exit 0
+            fi
+            sleep 1
+          done
+          echo "web server failed to start — tail of log:"
+          tail -200 "$RUNNER_TEMP/web-server.log"
+          exit 1
+
+      # [ARCTOS-FULL-2026-08-31 / WP10 · S13-18, abgestimmt mit WP11 · S11-06]
+      # Hier lief `npx playwright test e2e/ci-smoke.spec.ts` — EINE von
+      # inzwischen 68 Spec-Dateien. Der Job heisst "E2E Smoke Tests" und wird
+      # in ADR-016 als Release-Gate gefuehrt; er validierte ~1,5 % der
+      # vorhandenen Abdeckung, waehrend die uebrigen Specs in keinem Workflow
+      # liefen und beliebig verrotten konnten. Der aufwendigste CI-Job
+      # (voller Next-Build, Seed, Browser-Installation) lief also fast umsonst.
+      #
+      # Zuerst der schnelle Rauchtest — schlaegt er fehl, ist der Rest
+      # Zeitverschwendung. Danach die vollstaendige Suite ueber die
+      # WURZEL-Config: die deckt apps/web/e2e UND tests/e2e/regression ab
+      # (195 Tests in 68 Dateien, 3 Projekte). Die frueher hier benutzte
+      # apps/web-Config kannte nur deren 21 Specs.
+      - name: Run Playwright smoke (fast fail)
+        working-directory: apps/web
+        run: npx playwright test e2e/ci-smoke.spec.ts --reporter=list
+
+      # [ARCTOS-FULL-2026-08-31 · OP-251] Hier standen
+      # `E2E_EMAIL: ${{ secrets.E2E_EMAIL }}` und
+      # `E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}`. Beide sind entfallen —
+      # nicht, weil die Pruefung weicher werden soll, sondern weil sie die
+      # Werte UEBERSCHRIEBEN haetten, die der Seeding-Schritt oben gerade
+      # angelegt hat. Gegen ein Konto, das in diesem Lauf frisch gehasht
+      # wurde, passt kein Passwort aus einem Repository-Secret.
+      #
+      # `auth.setup.ts` bricht weiterhin laut ab, wenn kein Passwort da ist —
+      # ein stiller Skip waere wieder ein Tor, das nichts prueft. Nur kommt
+      # das Passwort jetzt von dort, wo es herkommen muss.
+      - name: Run full Playwright suite (root config — web + regression)
+        run: npm run test:e2e -- --reporter=list
+
+      # ── Wave-21-C2: perf-baseline gated on percentile thresholds ──
+      # P95<500 / P99<1000 for risks-list, P95<200 for health.
+      # Runs against the same web server the Playwright smoke just used.
+      # Script's `thresholds` block exits non-zero on regression.
+      - name: Install k6
+        # Direct binary install — apt+gpg flow doesn't work in this
+        # runner sandbox (dirmngr not available). The release tarball
+        # is ~25 MB, single-binary, no deps. Pin version for repro.
+        #
+        # [WP10 · S13-27] Vorher wurde das Archiv direkt in `sudo tar -xz`
+        # gepipet — ohne jede Integritaetspruefung, mit Root-Rechten, nach
+        # /usr/local/bin. Ein kompromittiertes Release-Artefakt haette
+        # Codeausfuehrung als root im Runner ergeben. Jetzt: erst
+        # herunterladen, dann gegen die SHA-256 aus der offiziellen
+        # Checksums-Datei pruefen, erst danach entpacken.
+        run: |
+          set -euo pipefail
+          K6_VERSION=v0.55.2
+          K6_SHA256=d9a91fcee7eb70193324a53c9cc142a359c63b63eeb6b8a050f13d9fa442c5ee
+          TARBALL="k6-${K6_VERSION}-linux-amd64.tar.gz"
+          curl -sSLf -o "${RUNNER_TEMP}/${TARBALL}" \
+            "https://github.com/grafana/k6/releases/download/${K6_VERSION}/${TARBALL}"
+          echo "${K6_SHA256}  ${RUNNER_TEMP}/${TARBALL}" | sha256sum -c -
+          # [OP-301] No `sudo`, and no /usr/local/bin.
+          #
+          # This step placed the binary with `sudo tar -xz -C /usr/local/bin`
+          # and ended the job on the self-hosted runner, whose user has no
+          # passwordless sudo (`sudo: a password is required`). It was the LAST
+          # step of the E2E job to fail: all 201 Playwright tests had already
+          # passed. A single binary needs no root to be put somewhere -- it
+          # needs a directory on PATH, and `$GITHUB_PATH` provides one for
+          # every later step.
+          #
+          # `$RUNNER_TEMP` rather than /tmp: on a persistent self-hosted runner
+          # /tmp survives between jobs, and a stale k6 tarball from a previous
+          # run is a thing to go wrong for no benefit.
+          K6_DIR="${RUNNER_TEMP}/k6-bin"
+          mkdir -p "$K6_DIR"
+          tar -xz -C "$K6_DIR" --strip-components=1 \
+            -f "${RUNNER_TEMP}/${TARBALL}" "k6-${K6_VERSION}-linux-amd64/k6"
+          chmod +x "$K6_DIR/k6"
+          echo "$K6_DIR" >> "$GITHUB_PATH"
+          # $GITHUB_PATH only affects LATER steps, so this one calls it
+          # directly -- and still proves the binary runs before moving on.
+          "$K6_DIR/k6" version
+
+      # [WP10 · S13-27] Die Zugangsdaten unten sind die des DEMO-SEEDS in
+      # der Wegwerf-Datenbank dieses Jobs (`grc_platform_test`, existiert
+      # nur fuer die Dauer des Runs). Das ist fuer sich folgenlos.
+      #
+      # Der eigentliche Befund war die NORMALISIERUNG desselben Paares an
+      # drei Stellen: `deploy/README.md:24` gab es als PRODUKTIONS-Login aus
+      # und `scripts/pilot-readiness-gate.sh:32` als Staging-Default. Beide
+      # sind in dieser Remediation entfernt (S13-09e bzw. S13-30); der Wert
+      # existiert nur noch hier und im Demo-Seed, der sich in
+      # NODE_ENV=production selbst verweigert (#SEC-F04).
+      - name: Run k6 perf baseline (Wave-21-C2)
+        env:
+          ARCTOS_BASE: ${{ env.E2E_BASE_URL }}
+          # [2026-09-10] Hier stand `admin@arctos.dev` / `admin123` — ein
+          # Konto, das es seit WP3/S02-01 nicht mehr gibt. `auth.setup.ts`
+          # sagt es in seiner eigenen Fehlermeldung: „WP3 removed the
+          # `admin123` default account (S02-01), so there is nothing to fall
+          # back on." Die Anmeldung in `ci-baseline.js` schlug damit fehl,
+          # das Skript lief ohne Sitzungskeks weiter, und alle 60 Aufrufe von
+          # `/api/v1/risks` kamen unangemeldet zurueck: `✗ risks status 200
+          # → 0% — ✓ 0 / ✗ 60`, Schwelle
+          # `http_req_failed{scenario:risks_list}` gerissen (Lauf
+          # 34412293280). Aufgefallen ist es erst jetzt, weil dieser Schritt
+          # vorher nie erreicht wurde — der Job starb Schritte frueher.
+          #
+          # Genommen wird jetzt das Konto, das dieser Job sich selbst anlegt
+          # („E2E-Konten anlegen"): dieselbe Identitaet, die auch die
+          # Playwright-Suite benutzt, mit dem Wegwerf-Passwort dieses Laufs
+          # aus `$GITHUB_ENV` (maskiert). Kein Wert im Repository, keine
+          # zweite Wahrheit ueber „wer ist der Admin".
+          ARCTOS_EMAIL: ${{ env.E2E_EMAIL }}
+          ARCTOS_PASSWORD: ${{ env.E2E_PASSWORD }}
+        # [OP-337] `$RUNNER_TEMP`, not `/tmp`: all five lanes share `/tmp`, so
+        # two E2E jobs running at once wrote the same summary file and the
+        # upload below could attach the other run's numbers. For a file whose
+        # whole purpose is to record what THIS run measured, that is the one
+        # failure that cannot be noticed afterwards -- the artefact looks
+        # perfectly well-formed either way.
+        run: k6 run --summary-export="$RUNNER_TEMP/k6-summary.json" scripts/perf/ci-baseline.js
+
+      - name: Upload k6 summary
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: k6-perf-baseline
+          path: ${{ runner.temp }}/k6-summary.json
+          retention-days: 30
+
+      - name: Upload server log on failure
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: e2e-server-log
+          path: ${{ runner.temp }}/web-server.log
+          retention-days: 7
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: e2e-playwright-report
+          path: apps/web/playwright-report/
+          retention-days: 7
+
+      # [OP-337] This read `/tmp/web-server.pid` while "Start web server
+      # (background)" writes `$RUNNER_TEMP/web-server.pid`. Two consequences,
+      # both from one hardcoded path:
+      #
+      #   * the step never found the file, so it stopped nothing. The server
+      #     was killed by the runner's own orphan sweep instead -- visible in
+      #     every E2E log as `Terminate orphan process: pid (…) (npm start)`.
+      #     That sweep does not run when the job is killed rather than ended,
+      #     which on this machine is not rare, and a leftover `next-server`
+      #     holds its memory until the distro restarts.
+      #   * `/tmp` is shared by all five lanes, so any file left there by an
+      #     older run would be killed by PID -- a PID this job never started.
+      #     None exists today; the path simply must not be shared.
+      #
+      # `$RUNNER_TEMP` is per job, which is what the start step already uses.
+      - name: Stop web server
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/web-server.pid" ]; then
+            kill "$(cat "$RUNNER_TEMP/web-server.pid")" 2>/dev/null || true
+          fi
+
+  # ────────────────────────────────────────────────
+  # 4. Database migration & integrity verification
+  # ────────────────────────────────────────────────
+  database:
+    name: DB Migration & Integrity
+    runs-on: ${{ vars.ARCTOS_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: timescale/timescaledb:latest-pg16
+        env:
+          POSTGRES_USER: grc
+          POSTGRES_PASSWORD: grc_test_password
+          POSTGRES_DB: grc_platform
+        ports:
+          - 5432
+        options: >-
+          --health-cmd "pg_isready -U grc -d grc_platform"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+          --shm-size 256mb
+
+    steps:
+      # [OP-305] The Postgres service container publishes no fixed host port
+      # any more. The runner picks a free one per job, so two jobs can each hold
+      # a database on this machine at the same time -- which is what lets the
+      # jobs of this workflow run side by side instead of one after another.
+      #
+      # `job.services.<id>.ports` is readable from a step only, not from the
+      # job's own `env:` block, so the connection strings are built here. The
+      # exported PGPORT is what the bare `psql -h localhost` calls further down
+      # pick up; without it they would keep going to 5432 and find nothing.
+      - name: Resolve the service endpoints
+        env:
+          PG: ${{ job.services.postgres.ports['5432'] }}
+        run: |
+          set -euo pipefail
+          {
+            echo "PGPORT=$PG"
+            echo "DATABASE_URL=postgresql://grc:grc_test_password@localhost:$PG/grc_platform"
+          } >> "$GITHUB_ENV"
+          echo "postgres on localhost:$PG"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          clean: ${{ runner.environment == 'github-hosted' }}
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          # [OP-308] npm cache: only where $HOME does not survive the job. BOTH
+          # inputs: `package-manager-cache` defaults to TRUE and caches on its own
+          # as soon as package.json names npm, so clearing `cache` alone left the
+          # 1.1 GB restore in place -- measured, 129 s, after the first fix.
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment == 'github-hosted' }}
+
+      # [OP-319] The --ignore-scripts rule of S08-09/S08-19 and the two
+      # explicit rebuilds now live in .github/actions/install-deps, together
+      # with the reason the install is skipped when the lockfile has not moved.
+      - name: Install dependencies
+        uses: ./.github/actions/install-deps
+
+      - name: Create PostgreSQL extensions
+        run: |
+          PGPASSWORD=grc_test_password psql -h localhost -U grc -d grc_platform -c "
+            CREATE EXTENSION IF NOT EXISTS pgcrypto;
+            CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\";
+            -- [ARCTOS-FULL-2026-08-31 / WP1] pgvector wird von 0050, 0356,
+            -- 0368 und 0377 gebraucht. Solange CI das Schema ueber
+            -- create-missing-tables.ts zusammenstueckelte, fiel das nicht auf.
+            CREATE EXTENSION IF NOT EXISTS vector;
+          "
+
+      # [ARCTOS-FULL-2026-08-31 / WP1 · S09-02, S09-03, S13-01]
+      # Vorher baute CI das Schema auf einem eigenen, dritten Weg:
+      # `drizzle-kit migrate` (nur 25 Journal-Dateien) + eine Shell-Schleife
+      # mit `|| true` (verschluckt jeden Fehler) + `create-missing-tables.ts`
+      # (legt fehlende Tabellen ohne FK, Index, Constraint, Enum und RLS an).
+      # Ergebnis: CI validierte ein Schema, das in keiner Umgebung existierte,
+      # und BASE-002 war hier per Bauart unsichtbar. CI benutzt jetzt denselben
+      # Runner wie Dev, DR und Audit; der Entrypoint fuehrt dieselbe Sequenz
+      # aus. Ein Fehlschlag bricht den Job ab.
+      # [ARCTOS-FULL-2026-08-31 · Welle 8g, zweiter Anlauf] Diese Provisionierung
+      # steht VOR den Migrationen, und das ist keine Kosmetik.
+      #
+      # `0396_rls_log_tables.sql:117` grantet EXECUTE auf
+      # `app_current_org_scope()` — der Funktion, die JEDE RLS-Policy aufruft —
+      # in einem `DO`-Block unter der Bedingung
+      # `IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'grc_app')`.
+      # Existiert die Rolle beim Migrieren nicht, wird der GRANT
+      # STILLSCHWEIGEND UEBERSPRUNGEN, und `provision-grc-app.sh` holt ihn
+      # nicht nach: es vergibt EXECUTE bewusst nicht pauschal, weil
+      # `0398_secdef_function_hardening.sql` es gezielt entzogen hat.
+      #
+      # Folge, in jedem CI-Lauf gemessen:
+      #   ERROR:  permission denied for function app_current_org_scope
+      #
+      # Und das ist nicht nur ein CI-Problem — siehe OP-238 im Register: eine
+      # frische Produktionsinstallation, die migriert bevor sie die Rolle
+      # anlegt, bekommt dasselbe, und dann scheitert JEDE Abfrage der
+      # Anwendung.
+      # [ARCTOS-FULL-2026-08-31 · OP-241] Nur die ROLLEN — die Grants kommen
+      # nach den Migrationen. `GRANT … ON ALL TABLES` wirkt auf die Tabellen,
+      # die es im Moment des GRANT gibt; hier ist die Datenbank leer.
+      - name: Create grc_app roles (the same path as deploy/production)
+        env:
+          DIRECT_PSQL: "1"
+          PGHOST: localhost
+          PGPORT: ${{ job.services.postgres.ports['5432'] }}
+          PGUSER: grc
+          PGPASSWORD: grc_test_password
+          GRC_APP_PASSWORD: grc_app_pass
+        run: bash deploy/provision-grc-app.sh --nur-rollen
+
+      - name: Build schema from migrations
+        working-directory: packages/db
+        run: DATABASE_URL="postgresql://grc:grc_test_password@localhost:${{ job.services.postgres.ports['5432'] }}/grc_platform" npx tsx src/migrate-all.ts
+
+      # [OP-267] Immediately after the migrations and BEFORE any seed, which is
+      # the only point where the question has a stable answer. A migration must
+      # not leave an account anyone can log into; a seed creating one is the
+      # sanctioned path, and `packages/db/sql/seed_demo_00_platform.sql` (run
+      # in the next step but one) creates ten. This check was briefly a metric
+      # in verify-db-integrity.mjs, which runs after that loop, and it
+      # correctly reported 10 against a baseline of 0 -- the right question
+      # asked at the wrong moment.
+      #
+      # This replaces nothing: scripts/check-migration-credentials.mjs still
+      # lints the migration TEXT at commit time. It is a lint, and fifteen
+      # verified bypasses say it cannot be more than that. THIS is the control.
+      - name: No login-capable account after the migrations (OP-267)
+        env:
+          DATABASE_URL: "postgresql://grc:grc_test_password@localhost:${{ job.services.postgres.ports['5432'] }}/grc_platform"
+        run: node scripts/check-no-login-accounts-after-migrations.mjs
+
+      # [ARCTOS-FULL-2026-08-31 · OP-241] Zweite Haelfte: die Grants auf die
+      # jetzt existierenden Tabellen, samt Abnahme aus OP-238
+      # (`has_function_privilege('grc_app', 'app_current_org_scope()')`).
+      - name: grc_app grants + acceptance (the same path as deploy/production)
+        env:
+          DIRECT_PSQL: "1"
+          PGHOST: localhost
+          PGPORT: ${{ job.services.postgres.ports['5432'] }}
+          PGUSER: grc
+          PGPASSWORD: grc_test_password
+          GRC_APP_PASSWORD: grc_app_pass
+        run: bash deploy/provision-grc-app.sh grc_platform
+
+      - name: Run catalog and framework seeds
+        run: |
+          for f in packages/db/sql/seed_*.sql; do
+            echo "Seeding: $(basename $f)"
+            PGPASSWORD=grc_test_password psql -h localhost -U grc -d grc_platform -f "$f" 2>&1 | tail -1
+          done
+
+      # ────────────────────────────────────────────────────────────────
+      # [ARCTOS-FULL-2026-08-31 / WP10 · S13-02]
+      #
+      # Hier standen vier Assertions mit Schwellen bei ~2 % des
+      # Erwartungswerts: >=10 Tabellen (594 real), >=6 RLS-Policies
+      # (2.624 real), >=4 Audit-Trigger (283 real), >=5 Append-only-Rules
+      # (9 real). Ein Commit, der 500 Tabellen bricht oder RLS von 400
+      # Tabellen entfernt, passierte sie gruen — sie detektierten
+      # ausschliesslich den Totalausfall der Datenbank.
+      #
+      # scripts/verify-db-integrity.mjs misst dieselben Groessen gegen
+      # scripts/db-integrity-baseline.json. Die Werte dort stammen aus einem
+      # echten Migrationslauf von Null (402/402, 603 Objekte), nicht aus
+      # einer Schaetzung, und duerfen um hoechstens 2 % unterschritten
+      # werden. Zusaetzlich geprueft: FORCE-RLS je Tabelle (S01-20) und die
+      # Zahl der SECURITY-DEFINER-Funktionen, die auch nach OBEN auffaellt
+      # (S01-13 — jede neue umgeht RLS).
+      #
+      # [Welle 4b-5] `--update-baseline` konnte bis dahin jede Zahl
+      # kommentarlos verschieben — auch die zwei, deren Sinn das Auffallen
+      # nach oben ist. Seit Welle 4b-5 verlangt jede LOCKERUNG ein
+      # `--reason`, das mit den Deltas in `_history` der Baselinedatei
+      # landet; eine Verschaerfung geht weiter ohne. Gegengeprueft am
+      # 2026-09-03 in vier Lagen, jede rot: eine zusaetzliche
+      # SECURITY-DEFINER-Funktion in der Datenbank; ein
+      # Manipulationsschutz-Trigger, der aus ENABLE ALWAYS faellt; eine
+      # unterschrittene Untergrenze; ein `--update-baseline`, das eine
+      # Untergrenze ohne Begruendung senkt. Siehe
+      # docs/UMSETZUNG-WELLE-4B-5.md §2.
+      # ────────────────────────────────────────────────────────────────
+      - name: Verify DB integrity against measured baseline
+        run: node scripts/verify-db-integrity.mjs
+        env:
+          DATABASE_URL: postgresql://grc:grc_test_password@localhost:${{ job.services.postgres.ports['5432'] }}/grc_platform
+
+      - name: Run seed
+        working-directory: packages/db
+        run: npx tsx src/seed.ts
+
+      - name: Verify hash chain integrity
+        run: |
+          RESULT=$(PGPASSWORD=grc_test_password psql -h localhost -U grc -d grc_platform -t -c "
+            WITH RECURSIVE chain AS (
+              SELECT id, entry_hash, 1 AS seq
+              FROM audit_log WHERE previous_hash IS NULL
+              UNION ALL
+              SELECT a.id, a.entry_hash, c.seq + 1
+              FROM audit_log a JOIN chain c ON a.previous_hash = c.entry_hash
+            )
+            SELECT CASE
+              WHEN (SELECT count(*) FROM chain) = (SELECT count(*) FROM audit_log)
+              THEN 'PASS' ELSE 'FAIL'
+            END;
+          " | tr -d ' ')
+          echo "Hash chain integrity: $RESULT"
+          if [ "$RESULT" != "PASS" ]; then
+            echo "::error::Audit log hash chain integrity check FAILED"
+            exit 1
+          fi
+
+      - name: Test RLS isolation
+        run: |
+          set -euo pipefail
+          # `ON_ERROR_STOP=1`: eine fehlgeschlagene Abfrage muss als Fehler
+          # enden und nicht als leerer Wert weiterlaufen.
+          ROWS=$(PGPASSWORD=grc_app_pass psql -v ON_ERROR_STOP=1 \
+            -h localhost -U grc_app -d grc_platform \
+            -t -A -c "SELECT count(*) FROM organization;" | tr -d ' ')
+          echo "Rows visible without context (grc_app, non-superuser): $ROWS"
+          # Erst pruefen, dass ueberhaupt eine Zahl herauskam. Ohne das
+          # meldet ein Verbindungs- oder Rechtefehler einen RLS-Bruch.
+          case "$ROWS" in
+            ''|*[!0-9]*)
+              echo "::error::Die Abfrage hat keine Zahl geliefert (\"$ROWS\")."
+              echo "::error::Das ist KEIN RLS-Befund, sondern ein Fehler der"
+              echo "::error::Abfrage selbst — Rechte, Verbindung oder Rolle."
+              exit 1
+              ;;
+          esac
+          if [ "$ROWS" != "0" ]; then
+            echo "::error::RLS FAILURE — expected 0 rows without org context, got $ROWS"
+            exit 1
+          fi
+
+          # ── #SEC-F05 canary: prove the SUPERUSER path bypasses RLS ──
+          # This is the whole point of running the app as grc_app: under
+          # the superuser `grc` (BYPASSRLS) the very same query WITHOUT any
+          # org context returns ALL rows. Asserting it here documents the
+          # danger and guarantees the regression test itself is meaningful
+          # (if this ever returned 0, RLS-enforcement semantics changed and
+          # the grc_app assertion above would be a false comfort).
+          SU_ROWS=$(PGPASSWORD=grc_test_password psql -h localhost -U grc -d grc_platform \
+            -t -c "SELECT count(*) FROM organization;" | tr -d ' ')
+          echo "Rows visible without context (grc, SUPERUSER — RLS bypassed): $SU_ROWS"
+          if [ "${SU_ROWS:-0}" -lt 1 ]; then
+            echo "::error::Expected the superuser to bypass RLS and see >=1 org (seed created one). Got $SU_ROWS — RLS canary is broken."
+            exit 1
+          fi
+          echo "F-05 canary OK: superuser bypasses RLS (>=1 row), grc_app is blocked (0 rows). App MUST run as grc_app in prod."
+
+  # ────────────────────────────────────────────────
+  # 5. Production build + Docker image
+  # ────────────────────────────────────────────────
+  build:
+    name: Build
+    runs-on: ${{ vars.ARCTOS_RUNNER || 'ubuntu-latest' }}
+    # 20 Minuten reichten nur, solange der Build frueh abbrach. Seit er
+    # durchlaeuft, brauchen Web-Image (~7 min), Worker-Image, Smoke-Test
+    # und die zwei Trivy-Scans zusammen mehr; der Lauf auf 590ed680 wurde
+    # nach genau 20 Minuten abgeschnitten (conclusion: cancelled).
+    #
+    # [OP-274] 45 -> 90. Same symptom a second time, and the same lesson:
+    # the figure described a WARM build. Run 35232002816 was cancelled at
+    # exactly 45 minutes with "Build Web Image" still the only step running,
+    # while the run before it finished all five steps in 25m24s. The one
+    # difference was a one-line change to package-lock.json, which
+    # invalidates the `COPY package.json package-lock.json` layer and with it
+    # every cached layer after it — so `npm ci` and the whole Next build ran
+    # from scratch on a two-core runner instead of being restored from the
+    # gha cache.
+    #
+    # A lockfile edit is normal maintenance, so a budget that only holds
+    # while the cache is warm is not a budget. It is not a memory problem:
+    # the builder stage already sets NODE_OPTIONS=--max-old-space-size=4096,
+    # comfortably above the ~2 GB ceiling that made the type check fail
+    # elsewhere in this file.
+    timeout-minutes: 90
+    needs: [unit-tests, integration-tests, e2e-smoke, database]
+    # [OP-264] Laeuft jetzt AUCH auf Pull Requests.
+    #
+    # Vorher: `github.event_name == 'push' && github.ref == 'refs/heads/main'`.
+    # Damit war dieser Job auf einer PR immer `skipped` — und da GitHub einen
+    # uebersprungenen Pflicht-Check als NICHT erfuellt wertet, blockierte er
+    # jede PR dauerhaft, sobald er in der Required-Liste stand (OP-255 hatte
+    # deshalb verlangt, ihn dort zu streichen). Gemessen an PR #446: sieben
+    # Pflicht-Checks gruen, `Build` uebersprungen, Merge von der Policy
+    # abgelehnt.
+    #
+    # Streichen waere die billige Loesung gewesen und haette eine echte Luecke
+    # gelassen: dieser Job ist der EINZIGE, der den Produktionsbau im
+    # Docker-Image ausfuehrt. Er hat den Import von `@grc/db/tests/schema-drift`
+    # in einer Laufzeitroute gefunden — einen Defekt, den kein anderer Check
+    # sehen konnte, weil er erst beim Bauen des Images auftritt. Genau dieser
+    # Fund ist das Argument dafuer, ihn VOR dem Merge laufen zu lassen statt
+    # danach.
+    #
+    # Der Preis ist Laufzeit (zwei Images, Smoke-Test, zwei Trivy-Scans), nicht
+    # Sicherheit: die beiden Push-Schritte weiter unten bleiben auf
+    # main-Pushes beschraenkt, eine PR baut und prueft also, veroeffentlicht
+    # aber nichts.
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main')
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          clean: ${{ runner.environment == 'github-hosted' }}
+
+      # [OP-306] The default of `setup-buildx-action` is a FRESH
+      # `docker-container` builder per job, torn down again in its post step.
+      # Every Build job therefore started with an empty BuildKit cache. In run
+      # 37945486882 the web image alone took 523 s of the job, and
+      # `docker buildx ls` on this machine showed no builder at rest and a
+      # build cache of 1.2 GB with nothing active -- the default doing exactly
+      # what it documents.
+      #
+      # On a machine that persists, the builder is worth keeping. One builder
+      # per runner, not one shared: concurrent lanes then never write the same
+      # cache. The cache is capped by `.github/buildkitd-cache-cap.toml`
+      # (OP-327) so it cannot grow into the disk.
+      - name: Set up Docker Buildx (github-hosted)
+        if: runner.environment == 'github-hosted'
+        uses: docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e # v4
+
+      # [OP-327] Before the build, not only after it. A job the host kills
+      # never reaches its own `if: always()` step, and on this machine that is
+      # the common case rather than the rare one -- which is why OP-306's
+      # end-of-job cap left 15.73 GB in one lane's state volume and 8.51 GB in
+      # another's, five hours after the disk had been cleared by hand. The
+      # start of the next job is the only place that reliably runs after a run
+      # that died.
+      #
+      # It also names the builder this lane keeps, so the step below and the
+      # sweep inside the action cannot disagree about which builder that is.
+      - name: Reclaim Docker disk before this build (OP-327)
+        id: reclaim-before
+        uses: ./.github/actions/docker-reclaim
+        with:
+          phase: before
+
+      # [OP-340] Give this job its OWN credential store, and keep the shared
+      # builder. These are the two halves OP-336 could not separate.
+      #
+      # OP-336 stopped the shared ~/.docker/config.json from being EMPTIED by
+      # another lane's `docker logout`. It could not stop it being
+      # OVERWRITTEN, and its own comment says so: "every later Build
+      # overwrites it at login". What that sentence underrated is that the
+      # overwriting Build may still be RUNNING -- and GitHub revokes a job's
+      # GITHUB_TOKEN the moment that job ends. The owner of the file is then
+      # holding a credential that dies under it mid-push.
+      #
+      # Measured twice in one night, both on main, both with a PR's Build
+      # overlapping:
+      #
+      #   run 38654086483 (main)   23:42:42 login      | PR #39 login 23:46:32
+      #                            23:51:52 push web   | PR Build ends 23:56:44
+      #                            23:59:11 FAIL  403 Forbidden on ghcr.io/token
+      #
+      #   run 38657218706 (main)   00:17:09 login      | PR #40 login 00:24:43
+      #                            00:34:58 push worker| PR Build ends 00:36:08
+      #                            00:36:09 FAIL  401 Unauthorized on the blob
+      #
+      # One second between the other job ending and the 401. The web image had
+      # already gone up on the borrowed token; only the second push outlived
+      # it. And the PR's Build SKIPS both pushes -- it logs in, clobbers, and
+      # pushes nothing.
+      #
+      # Why a per-job DOCKER_CONFIG is safe now, where OP-336 rejected it:
+      # `docker buildx` keeps its instance store under $DOCKER_CONFIG/buildx,
+      # so a bare fresh directory hides this lane's builder and costs the warm
+      # cache OP-306/OP-327 exist to protect. Verified on this machine:
+      # `DOCKER_CONFIG=/tmp/empty docker buildx ls` lists only `default`.
+      # Symlinking the real store back in keeps every lane builder visible and
+      # selectable by name, while `config.json` -- the credentials -- stays
+      # inside $RUNNER_TEMP, which is this job's alone. Verified the same way:
+      # with the symlink, `buildx ls` lists all lane builders and
+      # `buildx inspect arctos-arctos-ws-debian-2` resolves.
+      - name: Isolate this job's registry credentials (self-hosted, OP-340)
+        if: runner.environment != 'github-hosted'
+        run: |
+          set -euo pipefail
+          CFG="$RUNNER_TEMP/docker-config"
+          mkdir -p "$CFG"
+          # The builder store is deliberately SHARED: it is this lane's warm
+          # BuildKit instance. Only the credentials are private.
+          ln -sfn "$HOME/.docker/buildx" "$CFG/buildx"
+          echo "DOCKER_CONFIG=$CFG" >> "$GITHUB_ENV"
+          echo "credentials: $CFG/config.json (this job only)"
+          echo "builders:    $HOME/.docker/buildx (shared, per-lane)"
+
+      - name: Reuse this runner's BuildKit builder (self-hosted)
+        if: runner.environment != 'github-hosted'
+        run: |
+          set -euo pipefail
+          BUILDER="${{ steps.reclaim-before.outputs.builder }}"
+          echo "ARCTOS_BUILDER=$BUILDER" >> "$GITHUB_ENV"
+          CONFIG=.github/buildkitd-cache-cap.toml
+          # [OP-327] The ceiling the config asks for, as `buildx inspect`
+          # renders it. Checked rather than assumed -- see below.
+          WANT_CAP="8GiB"
+
+          recreate() {
+            docker buildx rm --force "$BUILDER" >/dev/null 2>&1 || true
+            docker buildx create --name "$BUILDER" --driver docker-container \
+              --buildkitd-config "$CONFIG"
+            docker buildx use "$BUILDER"
+            docker buildx inspect --bootstrap >/dev/null
+          }
+
+          if ! docker buildx inspect "$BUILDER" >/dev/null 2>&1; then
+            echo "creating builder $BUILDER"
+            docker buildx create --name "$BUILDER" --driver docker-container \
+              --buildkitd-config "$CONFIG"
+          else
+            echo "reusing builder $BUILDER"
+          fi
+          docker buildx use "$BUILDER"
+
+          # [OP-306] A kept builder can outlive the daemon that backed it. On
+          # 2026-10-10 Docker Desktop's WSL integration failed, every build
+          # died, and the builder left behind could be INSPECTED but not
+          # bootstrapped: `failed to initialize builder … Cannot connect to the
+          # Docker daemon`. The check above only asked whether the builder
+          # exists, so the job kept choosing a corpse and failing.
+          #
+          # Persistence is only worth having if it can recover. A builder that
+          # cannot bootstrap is worse than none, so it is replaced rather than
+          # reported.
+          if ! docker buildx inspect --bootstrap >/dev/null 2>&1; then
+            echo "builder $BUILDER exists but cannot bootstrap — recreating"
+            recreate
+          fi
+
+          # [OP-327] A builder that already existed was created WITHOUT the
+          # cache ceiling and keeps BuildKit's default instead -- 10 % of the
+          # apparent disk, which is 93.13 GiB in this guest. An unrecognised
+          # key in the config is dropped silently too, so the ceiling is read
+          # back from the running builder rather than assumed from the file.
+          # The ceiling is the entire point of the file; a ceiling that is only
+          # believed in is the band-aid this replaces.
+          if ! docker buildx inspect "$BUILDER" | grep -q "Max Used Space:[[:space:]]*$WANT_CAP"; then
+            echo "builder $BUILDER has no $WANT_CAP cache ceiling — recreating it with $CONFIG"
+            recreate
+          fi
+          if ! docker buildx inspect "$BUILDER" | grep -q "Max Used Space:[[:space:]]*$WANT_CAP"; then
+            echo "::error::builder $BUILDER still reports no $WANT_CAP ceiling — $CONFIG was not applied"
+            docker buildx inspect "$BUILDER" | grep -i 'space' || true
+            exit 1
+          fi
+          docker buildx inspect | sed -n '1,5p'
+          # Not `grep -m1`: the first rule of the GC policy is the one for
+          # local sources and cache mounts, and it has a ceiling of its own
+          # (488.3 MiB). The ceiling this asked for is the one on the rules
+          # that follow.
+          echo "cache ceiling: $(docker buildx inspect | grep -c "Max Used Space:[[:space:]]*$WANT_CAP") of the GC policy's rules at $WANT_CAP"
+
+      # [OP-336] `logout: false` is load-bearing, and it is about this machine.
+      #
+      # All self-hosted lanes run as the same Linux user: the runners sit in
+      # /home/agatho/actions-runner-{2..5}, so they share ONE
+      # ~/.docker/config.json. This action's post-step runs `docker logout` by
+      # default, which empties that shared file -- for every lane at once,
+      # including a job that is in the middle of a push.
+      #
+      # Measured 2026-10-14, main run 38543832248 against PR run 38544411481:
+      #
+      #   09:58:39  main's Build logs in
+      #   10:08:45  main's Build starts "Push Web Image"
+      #   10:15:30  the PR's Build runs its "Post Login" -- docker logout
+      #   10:16:37  main's push fails: failed to fetch oauth token:
+      #             GET https://ghcr.io/token?scope=repository:agatho/arctos/
+      #             grc-web:pull,push -> 403 Forbidden
+      #
+      # buildkit asked for a token 67 s after the other lane deleted the
+      # credentials, got none, and asked anonymously; an anonymous pull,push on
+      # a private repository is a 403. Three of the four main pushes before
+      # this change failed that way, and the one that succeeded (08:28) was the
+      # one with no overlapping Build -- which is why it looked transient.
+      #
+      # The trade-off this comment used to state -- "what is left behind is a
+      # dead credential, and every later Build overwrites it at login" -- was
+      # the right observation with the wrong weight, and it cost two red main
+      # runs on 2026-10-15. The overwriting Build does not have to be a LATER
+      # one; a concurrent one does it while this job is still pushing, and the
+      # token dies when that job ends. **OP-340 fixes it properly**, with the
+      # per-job DOCKER_CONFIG this paragraph talked itself out of: the step
+      # above isolates the credentials and symlinks the builder store back, so
+      # the warm builder of OP-306/OP-327 survives.
+      #
+      # `logout: false` stays regardless. With OP-340 in place it would only
+      # clear this job's private file, but it is the belt to that braces: if
+      # the isolation step is ever skipped or edited away, a default logout
+      # would empty the shared store again and bring OP-336 straight back.
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+          logout: false
+
+      # ────────────────────────────────────────────────────────────────
+      # [ARCTOS-FULL-2026-08-31 / WP10 · S08-07]
+      #
+      # Reihenfolge umgedreht. Vorher: beide Images wurden mit
+      # `push: true` nach `ghcr.io/...:latest` UND `:<sha>` gepusht und
+      # ERST DANACH von Trivy gescannt. Enthielt ein Image eine
+      # CRITICAL-Luecke, brach der Job zwar ab — aber `:latest` zeigte zu
+      # dem Zeitpunkt bereits auf das verwundbare Image, und
+      # deploy/update-all.sh zieht `:latest`. Ein rotes CI verhinderte das
+      # Deployment nicht; es meldete es nachtraeglich.
+      #
+      # Jetzt: `load: true` baut lokal in den Docker-Daemon des Runners,
+      # Trivy scannt das LOKALE Image, und der Push laeuft erst danach —
+      # er wird gar nicht erreicht, wenn der Scan failt.
+      #
+      # `sbom: true` / `provenance: mode=max` (#S08-12): jedes gepushte
+      # Image traegt seine Stueckliste und seine Herkunft als Attestation
+      # mit. Ohne sie war nach einem neuen Advisory nicht feststellbar,
+      # welches bereits ausgelieferte Image betroffen ist.
+      # ────────────────────────────────────────────────────────────────
+      - name: Build Web Image (local, not pushed yet)
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7
+        with:
+          context: .
+          file: ./Dockerfile
+          load: true
+          push: false
+          tags: |
+            arctos-local/grc-web:${{ github.sha }}
+          # #WAVE23.1: bake the commit SHA + branch + build time into
+          # the image so /api/v1/_meta/build can serve them. Used by
+          # the D1 deploy-verification step in pilot-readiness-gate.
+          build-args: |
+            GIT_SHA=${{ github.sha }}
+            GIT_BRANCH=${{ github.ref_name }}
+            BUILD_TIME=${{ github.event.head_commit.timestamp || github.event.pull_request.updated_at }}
+          # [OP-303] The GitHub Actions cache is used only on a hosted runner.
+          #
+          # `type=gha` authenticates with a token that carries an issue time,
+          # and buildx refuses one it reads as issued in the future. On
+          # 2026-10-09 the self-hosted runner's clock was 8.5 minutes behind
+          # GitHub's, so every Build failed in under a minute with
+          #
+          #   failed to configure gha cache exporter: invalid token with
+          #   future issue time time 2026-10-09 14:11:09 +0000 UTC
+          #
+          # after all seven test jobs had passed. Fixing the clock is the
+          # primary repair and is not this file's business; not depending on it
+          # here is the second half.
+          #
+          # A self-hosted runner needs no cache export at all: the Docker
+          # daemon is the same daemon next job, so its layer cache already
+          # persists. Exporting to a remote cache is work done to replace
+          # something that never went away -- which is why `runner.environment`
+          # decides, and an empty value means "no import, no export".
+          cache-from: ${{ runner.environment == 'github-hosted' && 'type=gha,scope=web' || '' }}
+          cache-to: ${{ runner.environment == 'github-hosted' && 'type=gha,scope=web,mode=max' || '' }}
+
+      - name: Build Worker Image (local, not pushed yet)
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7
+        with:
+          context: .
+          file: ./Dockerfile.worker
+          load: true
+          push: false
+          tags: |
+            arctos-local/grc-worker:${{ github.sha }}
+          # [OP-303] Conditional for the reason given on the web build above.
+          cache-from: ${{ runner.environment == 'github-hosted' && 'type=gha,scope=worker' || '' }}
+          cache-to: ${{ runner.environment == 'github-hosted' && 'type=gha,scope=worker,mode=max' || '' }}
+
+      - name: Smoke test worker image
+        # Catches the "@anthropic-ai/sdk not found" class of regressions
+        # that previously crash-looped on the server for 4 days.
+        #
+        # We run the REAL entrypoint (tsx + apps/worker/src/index.ts) so
+        # Node's module resolver walks up from the importing source file
+        # — that's how npm workspaces resolve non-hoisted deps like
+        # @anthropic-ai/sdk (in packages/ai/node_modules/). A plain
+        # `node -e 'require(...)'` from /app can't see those.
+        #
+        # The worker will fail to connect to DB (placeholder port) and
+        # exit; the point is that every module must FIRST load cleanly.
+        # A MODULE_NOT_FOUND anywhere means the image is broken.
+        run: |
+          # [OP-327] The name was the fixed `worker-smoke`, which is a single
+          # slot on a daemon that five lanes share. Two consequences, both
+          # real here:
+          #
+          #   * the removal below is skipped whenever the job is killed before
+          #     it -- routine on this machine -- and every later Build then
+          #     fails on "The container name /worker-smoke is already in use",
+          #     a failure that says nothing about the image under test;
+          #   * two Build jobs CAN run at once. `concurrency` groups by ref,
+          #     so it cancels an earlier run of the same branch and does
+          #     nothing about two different PRs. On one fixed name the second
+          #     job would collide with the first.
+          #
+          # A name carrying the run and the attempt gives every job its own
+          # slot, so neither can happen. A container a dead run leaves behind
+          # is collected by the reclaim step, which sweeps stopped containers
+          # older than three hours.
+          SMOKE="worker-smoke-${{ github.run_id }}-${{ github.run_attempt }}"
+          docker run -d --name "$SMOKE" \
+            -e NODE_ENV=production \
+            -e DATABASE_URL=postgresql://placeholder:placeholder@127.0.0.1:65535/placeholder \
+            -e AUTH_SECRET=smoke-secret-do-not-use \
+            -e ARCTOS_SKIP_CONFIG_ASSERT=true \
+            arctos-local/grc-worker:${{ github.sha }}
+          sleep 10
+          LOG=$(docker logs "$SMOKE" 2>&1 || true)
+          docker rm -f "$SMOKE" >/dev/null 2>&1 || true
+          echo "----- worker-smoke log -----"
+          echo "$LOG"
+          echo "----- end log -----"
+          if echo "$LOG" | grep -qE "MODULE_NOT_FOUND|Cannot find module"; then
+            echo "::error::Worker image is missing a node module — see log above"
+            exit 1
+          fi
+          echo "worker image boots cleanly (no MODULE_NOT_FOUND)"
+
+      # Trivy scans the final images. We skip `/usr/local/lib/node_modules/npm`
+      # because that's the base image's bundled npm — our app never invokes
+      # npm at runtime in the container (entrypoint runs node directly). The
+      # npm-shipped deps there (picomatch 4.0.3 in node:22-alpine) bleed
+      # into the scan without being an actual attack surface for the app.
+      - name: Trivy image scan — web (BEFORE push, #S08-07)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: arctos-local/grc-web:${{ github.sha }}
+          format: table
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: os,library
+          skip-dirs: /usr/local/lib/node_modules/npm
+
+      - name: Trivy image scan — worker (BEFORE push, #S08-07)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: arctos-local/grc-worker:${{ github.sha }}
+          format: table
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: os,library
+          skip-dirs: /usr/local/lib/node_modules/npm
+
+      # ────────────────────────────────────────────────────────────────
+      # [WP10 · S08-07 / S08-12] Erst jetzt pushen — der Job kommt hier nur
+      # an, wenn Worker-Smoke UND beide Trivy-Scans gruen waren. Der
+      # zweite Build-Aufruf ist billig: der Layer-Cache aus dem
+      # `load: true`-Lauf ist warm, es wird nur noch hochgeladen.
+      #
+      # `sbom: true` und `provenance: mode=max` haengen jedem Image seine
+      # Stueckliste und seine Build-Herkunft als Attestation an.
+      # ────────────────────────────────────────────────────────────────
+      # [OP-264] Nur von main. Der Job laeuft seit OP-264 auch auf Pull
+      # Requests; ohne diese Bedingung wuerde jede PR `:latest` nach ghcr.io
+      # schieben und damit ungemergten Code unter dem Tag veroeffentlichen,
+      # den der Deploy zieht. Bauen und pruefen: immer. Veroeffentlichen: nur
+      # nach dem Merge.
+      - name: Push Web Image (scan passed)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          sbom: true
+          provenance: mode=max
+          tags: |
+            ghcr.io/${{ github.repository }}/grc-web:latest
+            ghcr.io/${{ github.repository }}/grc-web:${{ github.sha }}
+          build-args: |
+            GIT_SHA=${{ github.sha }}
+            GIT_BRANCH=${{ github.ref_name }}
+            BUILD_TIME=${{ github.event.head_commit.timestamp || github.event.pull_request.updated_at }}
+          # [OP-303] Conditional for the reason given on the web build above.
+          cache-from: ${{ runner.environment == 'github-hosted' && 'type=gha,scope=web' || '' }}
+          cache-to: ${{ runner.environment == 'github-hosted' && 'type=gha,scope=web,mode=max' || '' }}
+
+      # [OP-264] Gleiche Bedingung wie beim Web-Image: nur von main.
+      - name: Push Worker Image (scan passed)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7
+        with:
+          context: .
+          file: ./Dockerfile.worker
+          push: true
+          sbom: true
+          provenance: mode=max
+          tags: |
+            ghcr.io/${{ github.repository }}/grc-worker:latest
+            ghcr.io/${{ github.repository }}/grc-worker:${{ github.sha }}
+          # [OP-303] Conditional for the reason given on the web build above.
+          cache-from: ${{ runner.environment == 'github-hosted' && 'type=gha,scope=worker' || '' }}
+          cache-to: ${{ runner.environment == 'github-hosted' && 'type=gha,scope=worker,mode=max' || '' }}
+
+      # [WP10 · S08-12] Die repo-eigene CycloneDX-SBOM als langlebiges
+      # Artefakt. Die Attestation am Image ist an die Registry gebunden;
+      # dieses Artefakt ueberlebt eine Image-Loeschung und ist die
+      # Grundlage der Betroffenheitsanalyse nach einem neuen Advisory.
+      - name: Upload CycloneDX SBOM for this release
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: sbom-${{ github.sha }}
+          path: SBOM/
+          retention-days: 365
+
+      # [OP-306] The kept builder's cache is the whole point of keeping it, so
+      # it is capped rather than cleared. Runs on failure too: a build that
+      # died halfway is exactly the one that leaves the most behind.
+      #
+      # [OP-327] OP-306 put 20 GB here and justified it with "849 GB free on
+      # this machine" -- the GUEST's free space. The volume that runs out is
+      # the host's, and it reached 18 MB. 20 GB per lane across five lanes is
+      # 100 GB of budget on a disk that cannot shrink, because
+      # `wsl --manage --move` writes a fully-allocated copy and
+      # `--set-sparse true` is refused by WSL over data corruption.
+      #
+      # The cap now lives in the daemon (`.github/buildkitd-cache-cap.toml`),
+      # which is what makes it hold when the job dies. This step is no longer
+      # the cap: it removes the two per-commit images this job loaded for Trivy
+      # and collects whatever else the run leaves behind, so the next job does
+      # not start by cleaning up after this one.
+      - name: Reclaim Docker disk after this build (OP-327)
+        if: always()
+        uses: ./.github/actions/docker-reclaim
+        with:
+          phase: after
+          own-images: |
+            arctos-local/grc-web:${{ github.sha }}
+            arctos-local/grc-worker:${{ github.sha }}
+
+  # ────────────────────────────────────────────────
+  # 6. Pilot-Readiness-Gate — moved out of CI (#OP-271)
+  #
+  # This job ran scripts/pilot-readiness-gate.sh against a staging URL before
+  # merge. It could never pass: nothing deploys a PR's head commit to
+  # staging, so the script's build-SHA check failed by construction, and the
+  # STAGING_* secrets were never configured. Every PR since #S13-30 was red on
+  # it, which trained everyone to merge over a red check.
+  #
+  # The checks now run at the end of deploy/update-all.sh (step 6b), against
+  # the instance that was just built from the deployed commit — read-only by
+  # default. See the "Mode" block in the script.
+  # ────────────────────────────────────────────────
+  # 7. Security audit
+  # ────────────────────────────────────────────────
+  security:
+    name: Security Audit
+    runs-on: ${{ vars.ARCTOS_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 20
+    needs: [lint, typecheck]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          clean: ${{ runner.environment == 'github-hosted' }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          # [OP-308] npm cache: only where $HOME does not survive the job. BOTH
+          # inputs: `package-manager-cache` defaults to TRUE and caches on its own
+          # as soon as package.json names npm, so clearing `cache` alone left the
+          # 1.1 GB restore in place -- measured, 129 s, after the first fix.
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.environment == 'github-hosted' }}
+
+      # [OP-319] The --ignore-scripts rule of S08-09/S08-19 and the two
+      # explicit rebuilds now live in .github/actions/install-deps, together
+      # with the reason the install is skipped when the lockfile has not moved.
+      - name: Install dependencies
+        id: install
+        uses: ./.github/actions/install-deps
+
+      - name: npm audit (production deps)
+        # Gate mit dokumentierter, befristeter Allowlist — failt bei jedem
+        # neuen high/critical-Advisory, siehe scripts/audit-gate.mjs.
+        run: node scripts/audit-gate.mjs
+
+      - name: RLS request-context ratchet
+        # #SEC-F01b-RUN / PR #414: failt, sobald eine NEUE Route authentifizierte
+        # bare `db.*`-Reads ohne withErrorHandler-/Read-Context-Frame macht (liefe
+        # kontextlos → RLS-gefiltert leer / 500). Baseline darf nur schrumpfen,
+        # siehe scripts/route-rls-context-baseline.txt.
+        run: node scripts/check-route-rls-context.mjs
+
+      # [WP10 · S08-15] `--only-verified` meldet ausschliesslich
+      # Credentials, die trufflehog per Live-Aufruf gegen den Anbieter
+      # bestaetigen kann. Strukturell unsichtbar bleiben damit
+      # DB-Connection-Strings, Redis-/AMQP-Passwoerter, private Schluessel
+      # und alle Secrets selbst gehosteter Dienste (Garage, MinIO, ClamAV,
+      # FreeTSA) — also genau die Klasse, die diese Architektur ueberwiegend
+      # nutzt. Fuer die PR-Rueckmeldung bleibt die rauscharme Variante; der
+      # vollstaendige Historien-Scan ohne `--only-verified` laeuft
+      # woechentlich in secret-scanning.yml und wird als Artefakt gesichert.
+      # [OP-312] The trufflehog action shells out to `jq`. A hosted runner has
+      # it preinstalled; this machine does not, so the step died with
+      # `jq: command not found` and exit 127 -- run 37994879375 on main, which
+      # is the run whose status gates the deploy.
+      #
+      # Installed the way k6 is (OP-301): a single binary into RUNNER_TEMP and
+      # onto GITHUB_PATH, no sudo, because there is no passwordless sudo here.
+      # The checksum is checked -- this binary runs inside a security step, so
+      # an unverified download would be the wrong shape of fix.
+      #
+      # The step no-ops wherever jq already exists, which includes every
+      # github-hosted runner, so it needs no `runner.environment` condition.
+      - name: Ensure jq is available (the secret scanner shells out to it)
+        run: |
+          set -euo pipefail
+          if command -v jq >/dev/null 2>&1; then
+            echo "jq present: $(jq --version)"
+            exit 0
+          fi
+          JQ_VERSION=1.7.1
+          JQ_SHA256=5942c9b0934e510ee61eb3e30273f1b3fe2590df93933a93d7c58b81d19c8ff5
+          JQ_DIR="${RUNNER_TEMP}/jq-bin"
+          mkdir -p "$JQ_DIR"
+          curl -sSLf -o "$JQ_DIR/jq" \
+            "https://github.com/jqlang/jq/releases/download/jq-${JQ_VERSION}/jq-linux-amd64"
+          echo "${JQ_SHA256}  $JQ_DIR/jq" | sha256sum -c -
+          chmod +x "$JQ_DIR/jq"
+          echo "$JQ_DIR" >> "$GITHUB_PATH"
+          "$JQ_DIR/jq" --version
+
+      - name: Check for leaked secrets (verified only — PR feedback)
+        uses: trufflesecurity/trufflehog@e76dff8a7e57d6df0c60ad8cbf5d5cba505a8fc9 # v3.99.2
+        with:
+          extra_args: --only-verified --results=verified
+
+      - name: Check for .env files in repo
+        run: |
+          # Exclude anything whose final segment is a recognized template
+          # marker: .env.example, .env.sample, .env.template, or .env.<any>.example
+          # (e.g. deploy/.env.production.example). Those are expected to live
+          # in the repo. Real .env files would match the pattern but not the
+          # template-suffix filter.
+          ENV_FILES=$(git ls-files '*.env' '*.env.*' '.env*' 2>/dev/null \
+            | grep -vE '(^|/)(\.gitignore|\.env\.example|\.env\.sample|\.env\.template|\.env\.[^/]+\.example)$' \
+            || true)
+          if [ -n "$ENV_FILES" ]; then
+            echo "::error::Environment files found in repo: $ENV_FILES"
+            exit 1
+          fi
+
+      # ────────────────────────────────────────────────────────────────
+      # [ARCTOS-FULL-2026-08-31 / WP10 · S08-10 / S08-02]
+      #
+      # Ersetzt:
+      #   npx license-checker --production \
+      #     --failOn "GPL-2.0;GPL-3.0;AGPL-1.0;AGPL-3.0" --excludePrivatePackages
+      #
+      # Vier belegte Defekte des alten Aufrufs:
+      #   1. `--failOn` verglich Zeichenketten — `GPL-3.0-only` und
+      #      `GPL-3.0-or-later` wurden nie getroffen.
+      #   2. SSPL, CC-BY-SA, EUPL, BUSL, OSL, CDDL, Elastic-2.0 fehlten in
+      #      der Sperrliste.
+      #   3. Custom-Lizenzen waren unsichtbar: `bpmn-js` deklariert
+      #      "SEE LICENSE IN LICENSE" und passierte das Gate gruen, waehrend
+      #      der Wasserzeichen-Verstoss aus S08-02 im Repo aktiv war. Das
+      #      Gate haette den einzigen echten Lizenzverstoss des Produkts nie
+      #      gefunden.
+      #   4. `npx license-checker` zog unversionierten Fremdcode zur
+      #      Laufzeit aus der Registry — in einem Sicherheitspruefschritt.
+      #      Das Paket ist zudem seit Jahren unwartet.
+      #
+      # Das neue Gate laeuft offline aus dem installierten Baum, wertet
+      # SPDX-Ausdruecke bestandteilweise aus, erzwingt fuer UNKNOWN- und
+      # Custom-Lizenzen eine namentliche Freigabe und prueft die
+      # bpmn.io-Wasserzeichen-Bedingung technisch nach.
+      # ────────────────────────────────────────────────────────────────
+      - name: License compliance gate
+        run: node scripts/license-gate.mjs
+
+      # [WP10 · S08-16] NOTICE und THIRD-PARTY-LICENSES.md muessen zum
+      # installierten Baum passen. 441 Pakete des Produktionsbaums tragen
+      # Namensnennungspflichten, die bei Weitergabe als Docker-Image gelten;
+      # bis 2026-08-31 lag dem Image nichts davon bei.
+      # [OP-343] Independent gate: reports even when an earlier gate in this
+      # job has already failed, so one stale file cannot hide another. The job
+      # still fails -- this is visibility, not tolerance (see OP-193).
+      - name: NOTICE / THIRD-PARTY-LICENSES up to date
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node scripts/generate-notice.mjs --check
+
+      # [WP10 · S08-12] CycloneDX-SBOM (voller Baum + Produktionsbaum). Ohne
+      # sie ist nach einem neuen Advisory nicht feststellbar, welche bereits
+      # ausgelieferten Images betroffen sind.
+      # [OP-343] Independent gate: reports even when an earlier gate in this
+      # job has already failed, so one stale file cannot hide another. The job
+      # still fails -- this is visibility, not tolerance (see OP-193).
+      - name: SBOM up to date
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node scripts/generate-sbom.mjs --check
+
+      # [WP10 · S08-06/S08-19] Beim Abschluss dieses Pakets lieferte
+      # react-grid-layout@1.5.3 — eine Produktionsabhaengigkeit von apps/web —
+      # ein ausfuehrbares Mach-O-arm64-Binary (`ip_fetcher`), dessen
+      # curl-Quelle und ein 374 KB grosses yarn-error.log des Maintainers mit.
+      # Wirkungslos in unserem Baum (kein bin, kein Install-Hook, falsche
+      # Architektur), aber von KEINER bestehenden Kontrolle bemerkt: npm audit
+      # kennt nur CVEs, Dependabot nur Versionen, die Lizenzpruefung nur SPDX.
+      # Behoben durch 1.5.4 (dort sind die Dateien entfernt); diese Pruefung
+      # sorgt dafuer, dass der naechste Fall auffaellt.
+      # [OP-343] Independent gate: reports even when an earlier gate in this
+      # job has already failed, so one stale file cannot hide another. The job
+      # still fails -- this is visibility, not tolerance (see OP-193).
+      - name: Dependency hygiene (binaries, install hooks, working files)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node scripts/check-dependency-hygiene.mjs
+
+      # ── #SEC-F05 / OP-090 / OP-091: Rollentrennung im Deployment ──
+      # Hier stand ein Inline-Block, der mit
+      #   "F-05 OK: web=grc_app (RLS enforced), worker=grc (privileged…)"
+      # schloss. Diese Zusage war zum Zeitpunkt der Pruefung bereits ueberholt
+      # (der Worker faehrt seit WP9/S01-09 als `grc_worker`), und der Block
+      # haette den Rueckfall auf den SUPERUSER nicht bemerkt: gemessen laeuft
+      # er gruen gegen eine Fassung, in der die Worker-Zeile wieder auf
+      # `postgresql://grc:` steht. Ersetzt durch ein Skript, das man lokal
+      # ausfuehren und damit gegenpruefen kann.
+      - name: Deployment role separation (web=grc_app, worker=grc_worker, :? required)
+        run: node scripts/check-compose-db-roles.mjs
+
+      # [OP-343] Last step in this job. It used to stand before the gate
+      # above, and an upload that fails -- a full artifact store is enough --
+      # skipped the gate with it. An upload reports, it does not gate.
+      - name: Upload SBOM
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: sbom-cyclonedx
+          path: SBOM/
+          retention-days: 365

@@ -1,0 +1,140 @@
+{
+  "title": "Workflow-Automatisierung",
+  "subtitle": "WENN/DANN-Regeln für automatische GRC-Aktionen definieren und verwalten",
+  "createRule": "Neue Regel",
+  "fromTemplate": "Aus Vorlage",
+  "executions": "Ausführungen",
+  "errors": "Fehler",
+  "viewExecutionLog": "Ausführungsprotokoll anzeigen",
+
+  "dashboard": {
+    "activeRules": "Aktive Regeln",
+    "total": "gesamt",
+    "executions24h": "Ausführungen (24h)",
+    "last24h": "Letzte 24 Stunden",
+    "successRate": "Erfolgsrate",
+    "errorRate": "Fehlerrate",
+    "topRules": "Top-Regeln nach Ausführungen"
+  },
+
+  "ruleList": {
+    "title": "Alle Regeln",
+    "empty": "Noch keine Automatisierungsregeln erstellt. Beginnen Sie mit einer Vorlage oder erstellen Sie eine neue Regel."
+  },
+
+  "triggerTypes": {
+    "entity_change": "Entitätsänderung",
+    "deadline_expired": "Frist abgelaufen",
+    "score_threshold": "Score-Schwellenwert",
+    "periodic": "Periodisch"
+  },
+
+  "actionTypes": {
+    "create_task": "Aufgabe erstellen",
+    "send_notification": "Benachrichtigung",
+    "send_email": "E-Mail senden",
+    "change_status": "Status ändern",
+    "escalate": "Eskalation",
+    "trigger_webhook": "Webhook auslösen"
+  },
+
+  "categories": {
+    "risk_management": "Risikomanagement",
+    "control_testing": "Control-Testing",
+    "vendor_management": "Lieferantenmanagement",
+    "audit": "Audit",
+    "data_protection": "Datenschutz",
+    "compliance": "Compliance",
+    "isms": "ISMS",
+    "esg": "ESG"
+  },
+
+  "triggerConfig": {
+    "title": "Trigger-Konfiguration",
+    "entityType": "Entitätstyp",
+    "selectEntity": "Entitätstyp wählen...",
+    "events": "Ereignisse",
+    "field": "Feld (optional)",
+    "fieldPlaceholder": "z.B. residual_score",
+    "schedule": "Zeitplan",
+    "selectSchedule": "Zeitplan wählen...",
+    "daily": "Täglich",
+    "weekly": "Wöchentlich",
+    "monthly": "Monatlich"
+  },
+
+  "conditionBuilder": {
+    "title": "Bedingungen (WENN)",
+    "selectField": "Feld wählen...",
+    "value": "Wert",
+    "addCondition": "Bedingung",
+    "addGroup": "Gruppe (UND/ODER)",
+    "clickToToggle": "Klicken zum Umschalten"
+  },
+
+  "actionConfig": {
+    "title": "Aktionen (DANN)",
+    "addAction": "Aktion hinzufügen:",
+    "taskTitle": "Aufgabentitel (z.B. Risiko prüfen: {entity.title})",
+    "selectRole": "Rolle wählen...",
+    "deadlineDays": "Tage",
+    "message": "Nachricht",
+    "templateKey": "E-Mail-Template-Key",
+    "newStatus": "Neuer Status",
+    "escalationMessage": "Eskalationsnachricht",
+    "webhookId": "Webhook-ID",
+    "variableHint": "Variablen: {entity.title}, {entity.score}, {entity.status}"
+  },
+
+  "designer": {
+    "createTitle": "Neue Automatisierungsregel",
+    "editTitle": "Regel bearbeiten",
+    "subtitle": "Trigger, Bedingungen und Aktionen konfigurieren",
+    "ruleName": "Regelname eingeben...",
+    "ruleDescription": "Beschreibung (optional)...",
+    "advancedSettings": "Erweiterte Einstellungen",
+    "cooldownMinutes": "Cooldown (Minuten)",
+    "maxExecutionsPerHour": "Max. Ausführungen pro Stunde",
+    "save": "Speichern",
+    "saveAndActivate": "Speichern & Aktivieren",
+    "dryRun": "Testen (Dry Run)",
+    "activate": "Aktivieren",
+    "deactivate": "Deaktivieren",
+    "delete": "Löschen",
+    "confirmDelete": "Möchten Sie diese Regel wirklich löschen?",
+    "saveFailed": "Speichern fehlgeschlagen",
+    "testResult": "Testergebnis",
+    "conditionsMatched": "Alle Bedingungen erfüllt - Aktionen würden ausgeführt.",
+    "conditionsNotMatched": "Bedingungen nicht erfüllt - keine Aktionen.",
+    "wouldExecute": "Folgende Aktionen würden ausgeführt"
+  },
+
+  "executionLog": {
+    "title": "Ausführungsprotokoll",
+    "totalExecutions": "Ausführungen gesamt",
+    "allStatuses": "Alle Status",
+    "empty": "Noch keine Ausführungen vorhanden.",
+    "conditionsMatched": "Bedingungen erfüllt",
+    "entityId": "Entitäts-ID",
+    "actionsExecuted": "Ausgeführte Aktionen",
+    "prev": "Zurück",
+    "next": "Weiter",
+    "statuses": {
+      "success": "Erfolgreich",
+      "partial_failure": "Teilweise fehlgeschlagen",
+      "failure": "Fehlgeschlagen",
+      "skipped_cooldown": "Übersprungen (Cooldown)",
+      "skipped_ratelimit": "Übersprungen (Rate-Limit)",
+      "dry_run": "Dry Run"
+    }
+  },
+
+  "templates": {
+    "title": "Vorlagen-Galerie",
+    "subtitle": "Vorkonfigurierte Best-Practice-Regeln als Ausgangspunkt",
+    "allCategories": "Alle",
+    "empty": "Keine Vorlagen gefunden.",
+    "builtIn": "Vordefiniert",
+    "useTemplate": "Verwenden"
+  }
+}

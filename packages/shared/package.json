@@ -1,0 +1,36 @@
+{
+  "name": "@grc/shared",
+  "version": "0.1.0",
+  "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./logger": "./src/logger.ts",
+    "./locales": "./src/locales.ts",
+    "./lib/merkle-tree": "./src/lib/merkle-tree.ts",
+    "./lib/freetsa": "./src/lib/freetsa.ts",
+    "./lib/opentimestamps": "./src/lib/opentimestamps.ts",
+    "./lib/opentimestamps-upgrade": "./src/lib/opentimestamps-upgrade.ts",
+    "./lib/url-safety-server": "./src/lib/url-safety-server.ts",
+    "./lib/file-storage": "./src/lib/file-storage.ts",
+    "./lib/sigv4": "./src/lib/sigv4.ts",
+    "./lib/clamav": "./src/lib/clamav.ts"
+  },
+  "scripts": {
+    "lint": "eslint . --no-error-on-unmatched-pattern",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@grc/bpmn": "^0.1.0",
+    "fast-xml-parser": "^5.11.2",
+    "undici": "^7.30.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^4.1.10",
+    "typescript": "^5.7",
+    "vitest": "^4.1.5"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "title": "Prädiktive Risikointelligenz",
+  "description": "ML-basierte Vorhersage, welche Risiken in den nächsten 90 Tagen eskalieren werden",
+  "retrainModel": "Modell neu trainieren",
+  "escalationRanking": "Eskalations-Ranking",
+  "noPredictions": "Noch keine Vorhersagen berechnet",
+  "risk": "Risiko",
+  "probability": "Wahrscheinlichkeit",
+  "topFactor": "Hauptfaktor",
+  "trend": "Trend",
+  "confidence": "Konfidenz",
+  "modelVersion": "Modell-Version",
+  "algorithm": "Algorithmus",
+  "whyEscalation": "Warum Eskalation?",
+  "escalationProbability": "Eskalationswahrscheinlichkeit",
+  "topFactors": "Top-3 Einflussfaktoren"
+}
