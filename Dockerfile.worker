@@ -114,7 +114,7 @@ COPY scripts/assert-runtime-config.mjs /app/scripts/assert-runtime-config.mjs
 COPY scripts/ops-metrics.mjs /app/scripts/ops-metrics.mjs
 
 # [WP10 · S08-16 / S08-12] Namensnennung und Stueckliste im Image.
-COPY NOTICE THIRD-PARTY-LICENSES.md ./
+COPY LICENSE LICENSING.md NOTICE THIRD-PARTY-LICENSES.md ./
 COPY SBOM/arctos-sbom-prod.cdx.json SBOM/arctos-sbom-prod.cdx.json
 
 RUN chmod +x /app/prestart.sh

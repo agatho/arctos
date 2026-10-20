@@ -179,7 +179,7 @@ COPY --from=builder /app/packages/db/sql packages/db/sql
 # Copyright-Vermerks; ARCTOS wird als Image ueber ghcr.io und per deploy/
 # On-Prem verteilt — das ist Weitergabe im Lizenzsinn. Bis 2026-08-31 lag
 # dem Image nichts davon bei.
-COPY NOTICE THIRD-PARTY-LICENSES.md /app/
+COPY LICENSE LICENSING.md NOTICE THIRD-PARTY-LICENSES.md /app/
 
 # [WP10 · S08-12] Stueckliste im Image. Erscheint morgen ein Advisory zu
 # einem tief transitiven Paket, war vorher nicht feststellbar, welches

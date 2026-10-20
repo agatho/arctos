@@ -1,0 +1,142 @@
+# Container images of the public snapshot repository.
+#
+# This file lives in the dev repository under stage/workflows/ and is placed
+# at .github/workflows/ only in the public export (scripts/stage/export.mjs).
+# The public repository runs no quality gates of its own: every snapshot is
+# exported from a dev commit that already passed them, and several gates read
+# documents that are not published. What it does run is what only it can do:
+# build the images from exactly the published tree, scan them, and push them
+# as public packages.
+#
+# GitHub-hosted runners only. A public repository must never schedule a job on
+# a self-hosted runner -- any fork's pull request could run code there -- and
+# the export refuses a workflow that names one.
+
+name: Images
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: images
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  images:
+    name: Build, scan and push images
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e # v4
+
+      - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build web image (local)
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7
+        with:
+          context: .
+          file: ./Dockerfile
+          load: true
+          push: false
+          tags: arctos-local/grc-web:${{ github.sha }}
+          build-args: |
+            GIT_SHA=${{ github.sha }}
+            GIT_BRANCH=${{ github.ref_name }}
+            BUILD_TIME=${{ github.event.head_commit.timestamp }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
+
+      - name: Build worker image (local)
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7
+        with:
+          context: .
+          file: ./Dockerfile.worker
+          load: true
+          push: false
+          tags: arctos-local/grc-worker:${{ github.sha }}
+          cache-from: type=gha,scope=worker
+          cache-to: type=gha,scope=worker,mode=max
+
+      - name: Smoke test worker image
+        run: |
+          SMOKE="worker-smoke-${{ github.run_id }}"
+          docker run -d --name "$SMOKE" \
+            -e NODE_ENV=production \
+            -e DATABASE_URL=postgresql://placeholder:placeholder@127.0.0.1:65535/placeholder \
+            -e AUTH_SECRET=smoke-secret-do-not-use \
+            -e ARCTOS_SKIP_CONFIG_ASSERT=true \
+            arctos-local/grc-worker:${{ github.sha }}
+          sleep 10
+          LOG=$(docker logs "$SMOKE" 2>&1 || true)
+          docker rm -f "$SMOKE" >/dev/null 2>&1 || true
+          echo "$LOG"
+          if echo "$LOG" | grep -qE "MODULE_NOT_FOUND|Cannot find module"; then
+            echo "::error::Worker image is missing a node module -- see log above"
+            exit 1
+          fi
+
+      - name: Trivy scan, web
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: arctos-local/grc-web:${{ github.sha }}
+          format: table
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: os,library
+          skip-dirs: /usr/local/lib/node_modules/npm
+
+      - name: Trivy scan, worker
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: arctos-local/grc-worker:${{ github.sha }}
+          format: table
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: os,library
+          skip-dirs: /usr/local/lib/node_modules/npm
+
+      - name: Push web image
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          sbom: true
+          provenance: mode=max
+          tags: |
+            ghcr.io/${{ github.repository }}/grc-web:latest
+            ghcr.io/${{ github.repository }}/grc-web:${{ github.sha }}
+          build-args: |
+            GIT_SHA=${{ github.sha }}
+            GIT_BRANCH=${{ github.ref_name }}
+            BUILD_TIME=${{ github.event.head_commit.timestamp }}
+          cache-from: type=gha,scope=web
+
+      - name: Push worker image
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7
+        with:
+          context: .
+          file: ./Dockerfile.worker
+          push: true
+          sbom: true
+          provenance: mode=max
+          tags: |
+            ghcr.io/${{ github.repository }}/grc-worker:latest
+            ghcr.io/${{ github.repository }}/grc-worker:${{ github.sha }}
+          cache-from: type=gha,scope=worker

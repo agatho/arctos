@@ -45,3 +45,17 @@ description = "Bewertete Testfixtures — jede Zeile mit Grund, siehe Kopf."
 paths = [
   '''packages/auth/tests/fixtures/idp-test-key\.pem''',
 ]
+# Assessed false positives, matched by their exact value. .gitleaksignore
+# fingerprints carry a commit hash, so they do not hold in the public
+# snapshot repo, whose commits differ; a value holds in both.
+#   - an arbitrary HMAC input in a test, quoted again in .gitleaksignore;
+#   - an i18n label key ("nav.tabs.scope3") after the word "labelKey";
+#   - the all-hex test key of packages/shared/tests/wb-crypto.test.ts;
+#   - a demo budget row id that follows the words "Key-Management-System"
+#     in packages/db/sql/seed_demo_data.sql.
+regexes = [
+  '''^test-pseudonym-key-0123456789$''',
+  '''^nav\.tabs\.scope3$''',
+  '''^(0123456789abcdef){4}$''',
+  '''^8c148f0a-f558-4a9f-8886-a3d7096da6cf$''',
+]
